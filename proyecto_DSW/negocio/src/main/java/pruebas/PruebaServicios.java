@@ -3,18 +3,25 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package pruebas;
-
+import interfaces.ValidadorCedula;
+import repositorios.UsuarioRepositorio;
+import servicios.CedulaProfesionalServicio;
 import Builders.HitoBuilder;
 import Builders.PostulacionBuilder;
 import Builders.ProyectoBuilder;
 import Builders.UsuarioBuilder;
+import dtos.SolicitudPagoDTO;
 import entidades.Hito;
 import entidades.Postulacion;
 import entidades.Proyecto;
 import entidades.Usuario;
+import interfaces.IProcesadorPago;
+import interfaces.ValidadorCedula;
 import java.util.List;
 import repositorios.RepositorioBase;
+import repositorios.UsuarioRepositorio;
 import servicios.AportacionServicio;
+import servicios.CedulaProfesionalServicio;
 import servicios.HitoServicio;
 import servicios.NegocioException;
 import servicios.PostulacionServicio;
@@ -30,9 +37,23 @@ import servicios.UsuarioServicio;
 public class PruebaServicios {
 
     public static void main(String[] args) {
-        UsuarioServicio usuarios = new UsuarioServicio();
+        ValidadorCedula cedulaDePrueba = numero -> numero.length() == 7 || numero.length() == 8;
+        UsuarioServicio usuarios = new UsuarioServicio(
+        new UsuarioRepositorio(),
+        new CedulaProfesionalServicio(cedulaDePrueba));
         ProyectoServicio proyectos = new ProyectoServicio();
-        AportacionServicio aportaciones = new AportacionServicio();
+        IProcesadorPago pagoDePrueba = new IProcesadorPago() {
+            @Override
+            public String crearPago(String referencia, String descripcion, double monto) {
+                return "https://pago-de-prueba/" + referencia;
+            }
+
+            @Override
+            public boolean pagoAprobado(String referencia) {
+                return true;
+            }
+        };
+        AportacionServicio aportaciones = new AportacionServicio(pagoDePrueba);
         PostulacionServicio postulaciones = new PostulacionServicio();
         HitoServicio hitos = new HitoServicio();
 
@@ -68,11 +89,13 @@ public class PruebaServicios {
             System.out.println("   Activos en catálogo: " + proyectos.listarProyectosActivos().size());
 
             // 4. Aportaciones
-            aportaciones.donar(donador.getId(), proyecto.getId(), 1000);
-            System.out.println("4. Total recaudado: " + proyectos.obtenerTotalRecaudado(proyecto.getId())
-                    + " (comisión de 1000 = " + aportaciones.calcularComision(1000) + ")");
+            SolicitudPagoDTO solicitud = aportaciones.iniciarPago(donador.getId(), proyecto.getId(), 1000);
+            System.out.println("4. Link de pago: " + solicitud.getUrlPago());
+            aportaciones.confirmarAportacion(donador.getId(), proyecto.getId(), 1000, solicitud.getReferencia());
+            System.out.println("   Total recaudado: " + proyectos.obtenerTotalRecaudado(proyecto.getId())
+            + "(comisión de 1000 = " + aportaciones.calcularComision(1000)+ ")");
             try {
-                aportaciones.donar(dueno.getId(), proyecto.getId(), 500);
+                aportaciones.iniciarPago(dueno.getId(), proyecto.getId(), 500);
             } catch (NegocioException e) {
                 System.out.println("   Aportar al propio proyecto rechazado: " + e.getMessage());
             }
