@@ -160,8 +160,11 @@ public class ProyectoServicio implements IProyectoServicio {
     }
 
     /**
-     * Suma de las aportaciones del proyecto (el total no se guarda, se
-     * calcula).
+     * Regresa el total recaudado de un proyecto.
+     * 
+     * Primero valida que el proyecto exista: obtenerProyecto lanza 
+     * NegocioException si no existe. Sin esa validación, un proyecto
+     * inexistente regresaría un total de 0 en lugar de un error.
      */
     public double obtenerTotalRecaudado(Long idProyecto) {
         obtenerProyecto(idProyecto);
