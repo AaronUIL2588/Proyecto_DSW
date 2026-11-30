@@ -11,8 +11,11 @@ import javax.swing.*;
 import javax.swing.border.Border;
 
 /**
- * Clase de utilidades para mantener un diseño visual uniforme
- * en las ventanas de la aplicación.
+ * Clase de utilidades de presentació. Ayuda a configurar ciertos aspectos de 
+ * las ventanas: componentes Swing, navegación y ejecución de consultas fuera
+ * del hilo de eventos.
+ *
+ * @author aaron
  */
 final class Estilo {
 
@@ -30,9 +33,14 @@ final class Estilo {
         "Limpieza", "Marketing/Publicidad", "Contenido Multimedia", "Educación",
         "Eventos", "Cuidado", "Desarrollo de software", "Transporte y logística"};
 
+    /**
+     * Agrupa los métodos estáticos de presentación.
+     */
     private Estilo() {}
 
-    // Configuración general
+    /**
+     * Aplica la fuente y los colores comunes antes de crear la primera ventana.
+     */
     static void configurar() {
 
         Font fuente = new Font("Arial", Font.PLAIN, 13);
@@ -46,9 +54,17 @@ final class Estilo {
         UIManager.put("Panel.background", FONDO);
     }
 
+    /**
+     * Configura el título, el tamaño inicial y el cierre de un formulario.
+     *
+     * @param frame Ventana que se prepara.
+     * @param titulo Nombre de la pantalla.
+     * @param ancho Ancho solicitado en píxeles.
+     * @param alto Alto solicitado en píxeles.
+     */
     static void ventana(JFrame frame, String titulo, int ancho, int alto) {
 
-        frame.setTitle(titulo + " · Comunidad Freelancer");
+        frame.setTitle(titulo + " · Soporely");
         frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         Dimension disponible = tamanoVisible(ancho, alto);
         frame.setSize(disponible);
@@ -57,12 +73,24 @@ final class Estilo {
         frame.getContentPane().setBackground(FONDO);
     }
 
+    /**
+     * Limita el tamaño solicitado al área disponible del escritorio.
+     *
+     * @param ancho Ancho solicitado en píxeles.
+     * @param alto Alto solicitado en píxeles.
+     * @return Dimensiones que caben en la pantalla.
+     */
     static Dimension tamanoVisible(int ancho, int alto) {
         Rectangle limite = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         return new Dimension(Math.min(ancho, limite.width), Math.min(alto, limite.height));
     }
 
-    // Organización de componentes
+    /**
+     * Crea un panel que coloca sus controles, de arriba hacia abajo.
+     *
+     * @param color Color de fondo.
+     * @return Panel con distribución vertical.
+     */
     static JPanel vertical(Color color) {
 
         JPanel panel = new JPanel();
@@ -72,6 +100,12 @@ final class Estilo {
         return panel;
     }
 
+    /**
+     * Coloca los componentes en una fila alineada a la izquierda.
+     *
+     * @param componentes Controles en el orden en que deben aparecer.
+     * @return Panel transparente con los controles.
+     */
     static JPanel fila(Component... componentes) {
 
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
@@ -84,6 +118,12 @@ final class Estilo {
         return panel;
     }
 
+    /**
+     * Añade un componente alineado con el margen izquierdo del panel.
+     *
+     * @param panel Panel que recibe el componente.
+     * @param componente Control que se agrega.
+     */
     static void agregar(JPanel panel, Component componente) {
 
         if (componente instanceof JComponent) {
@@ -93,10 +133,22 @@ final class Estilo {
         panel.add(componente);
     }
 
+    /**
+     * Separa dos controles de un panel vertical.
+     *
+     * @param panel Panel al que se agrega la separación.
+     * @param alto Altura del espacio en píxeles.
+     */
     static void espacio(JPanel panel, int alto) {
         panel.add(Box.createVerticalStrut(alto));
     }
 
+    /**
+     * Deja un espacio entre el borde del componente y su contenido.
+     *
+     * @param componente Componente que recibe el borde vacío.
+     * @param espacio Margen de cada lado, en píxeles.
+     */
     static void margen(JComponent componente, int espacio) {
 
         componente.setBorder(
@@ -106,7 +158,14 @@ final class Estilo {
         );
     }
 
-    // Componentes visuales
+    /**
+     * Crea un botón con los colores de la acción que representa.
+     *
+     * @param texto Etiqueta del botón.
+     * @param fondo Color de fondo.
+     * @param letra Color del texto.
+     * @return Botón listo para asociarle una acción.
+     */
     static JButton boton(String texto, Color fondo, Color letra) {
 
         JButton boton = new JButton(texto);
@@ -126,10 +185,22 @@ final class Estilo {
         return boton;
     }
 
+    /**
+     * Crea un botón con los colores predeterminados del formulario.
+     *
+     * @param texto Etiqueta del botón.
+     * @return Botón con fondo gris y texto negro.
+     */
     static JButton boton(String texto) {
         return boton(texto, FONDO, Color.BLACK);
     }
 
+    /**
+     * Prepara la etiqueta de encabezado de una sección.
+     *
+     * @param texto Título que se mostrará.
+     * @return Etiqueta en negrita.
+     */
     static JLabel titulo(String texto) {
 
         JLabel label = new JLabel(texto);
@@ -138,6 +209,13 @@ final class Estilo {
         return label;
     }
 
+    /**
+     * Muestra texto de lectura con ajuste de líneas al ancho disponible.
+     *
+     * @param contenido Texto que se mostrará.
+     * @param fondo Color de fondo del área.
+     * @return Área de texto de solo lectura.
+     */
     static JTextArea texto(String contenido, Color fondo) {
 
         JTextArea area = new JTextArea(contenido);
@@ -152,6 +230,13 @@ final class Estilo {
         return area;
     }
 
+    /**
+     * Agrupa una etiqueta y su control de entrada dentro del formulario.
+     *
+     * @param etiqueta Nombre visible del campo.
+     * @param control Componente en el que se captura el dato.
+     * @return Panel que contiene ambos elementos.
+     */
     static JPanel campo(String etiqueta, JComponent control) {
 
         JPanel panel = vertical(FONDO);
@@ -169,7 +254,12 @@ final class Estilo {
         return panel;
     }
 
-    // Navegación entre ventanas
+    /**
+     * Muestra la pantalla de destino y cierra la ventana de origen.
+     *
+     * @param origen Ventana actual.
+     * @param destino Ventana que continuará el flujo.
+     */
     static void abrir(JFrame origen, JFrame destino) {
 
         destino.setLocationRelativeTo(origen);
@@ -177,7 +267,12 @@ final class Estilo {
         origen.dispose();
     }
 
-    // Componentes adicionales
+    /**
+     * Crea el panel de esquinas redondeadas que se usa en tarjetas y desgloses.
+     *
+     * @param fondo Color de la tarjeta.
+     * @return Panel que dibuja su propio fondo.
+     */
     static JPanel redondeado(Color fondo) {
 
         return new JPanel() {
@@ -217,6 +312,12 @@ final class Estilo {
         };
     }
 
+    /**
+     * Envuelve el contenido para poder recorrerlo cuando excede el espacio visible.
+     *
+     * @param contenido Componente que se desea desplazar.
+     * @return Panel de desplazamiento.
+     */
     static JScrollPane scroll(Component contenido) {
 
         JScrollPane scroll = new JScrollPane(contenido);
@@ -227,10 +328,24 @@ final class Estilo {
         return scroll;
     }
 
+    /**
+     * Forma el nombre que se muestra en las pantallas de usuario.
+     *
+     * @param usuario Usuario del que se toman los nombres y el apellido paterno.
+     * @return Nombre para mostrar.
+     */
     static String nombre(Usuario usuario) {
         return usuario.getNombres() + " " + usuario.getApellidoPaterno();
     }
 
+    /**
+     * Prepara la barra que permite cambiar de pantalla con la misma cuenta.
+     *
+     * @param origen Ventana que contiene la barra.
+     * @param usuario Usuario autenticado que recibe la pantalla de destino.
+     * @param seleccion Nombre de la sección que se resalta.
+     * @return Barra con las opciones de navegación y el nombre del usuario.
+     */
     static JPanel navegacion(JFrame origen, Usuario usuario, String seleccion) {
         JPanel barra = new JPanel(new BorderLayout(8, 0));
         JPanel opciones = fila();
@@ -258,7 +373,17 @@ final class Estilo {
         return barra;
     }
 
+    /**
+     * Ejecuta una operación en segundo plano y entrega el resultado en el hilo de Swing.
+     * La ventana admite una operación a la vez.
+     *
+     * @param <T> Tipo de dato que produce la tarea.
+     * @param ventana Ventana que solicita la operación.
+     * @param tarea Consulta u operación que puede tardar.
+     * @param alTerminar Acción que recibe el resultado si la ventana sigue abierta.
+     */
     static <T> void ejecutar(JFrame ventana, Callable<T> tarea, Consumer<T> alTerminar) {
+        // La marca pertenece a esta ventana e impide lanzar dos tareas con un doble clic.
         if (Boolean.TRUE.equals(ventana.getRootPane().getClientProperty("ocupada"))) return;
         ventana.getRootPane().putClientProperty("ocupada", true);
         ventana.setEnabled(false);
@@ -283,6 +408,12 @@ final class Estilo {
         }.execute();
     }
 
+    /**
+     * Presenta el mensaje de validación o un aviso general si falla la operación.
+     *
+     * @param ventana Ventana a la que pertenece el aviso.
+     * @param error Causa de la operación fallida.
+     */
     static void mostrarError(JFrame ventana, Throwable error) {
         String mensaje = error instanceof NegocioException || error instanceof IllegalArgumentException
                 || error instanceof IllegalStateException ? error.getMessage()

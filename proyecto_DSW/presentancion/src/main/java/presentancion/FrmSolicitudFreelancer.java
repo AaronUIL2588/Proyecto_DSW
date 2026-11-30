@@ -7,16 +7,31 @@ import servicios.UsuarioServicio;
 import java.awt.*;
 import javax.swing.*;
 
+/**
+ * Permite solicitar la verificación de una cédula profesional desde el perfil de una
+ * cuenta existente.
+ *
+ * @author aaron
+ */
 public class FrmSolicitudFreelancer extends JFrame {
     private final Usuario usuario;
     private JTextField txtCedula;
 
+    /**
+     * Abre el formulario de verificación para la cuenta autenticada.
+     *
+     * @param usuario Usuario que solicita la verificación.
+     */
     public FrmSolicitudFreelancer(Usuario usuario) {
         this.usuario = usuario;
         Estilo.ventana(this, "Postularse como Freelancer", 540, 410);
         iniciarComponentes();
     }
 
+    /**
+     * Configura la captura de la cédula y el envío de la solicitud; al recibir el
+     * resultado vuelve al perfil.
+     */
     private void iniciarComponentes() {
         JPanel exterior = new JPanel(new GridBagLayout());
         exterior.setBackground(Color.WHITE);

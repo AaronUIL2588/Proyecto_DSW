@@ -5,8 +5,19 @@ import entidades.Usuario;
 import java.awt.*;
 import javax.swing.*;
 
-/** Consulta de un postulante desde el proyecto del cliente; no permite editarlo. */
+/**
+ * Permite al dueño consultar el perfil de un postulante y el mensaje que envió para el
+ * proyecto.
+ *
+ * @author aaron
+ */
 public class FrmVerPerfilFreelancer extends JFrame {
+    /**
+     * Muestra los datos del postulante y conserva el proyecto al que se debe volver.
+     *
+     * @param usuario Usuario que está revisando la postulación.
+     * @param postulacion Postulación de la que se obtienen el freelancer, el mensaje y el proyecto.
+     */
     public FrmVerPerfilFreelancer(Usuario usuario, Postulacion postulacion) {
         Usuario postulante = postulacion.getUsuario();
         Estilo.ventana(this, "Perfil del postulante", 980, 740);

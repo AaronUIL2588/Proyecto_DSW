@@ -8,11 +8,24 @@ import java.awt.*;
 import java.util.List;
 import javax.swing.*;
 
+/**
+ * Pantalla principal de la cuenta. Reúne los proyectos publicados por el usuario y permite
+ * abrir su detalle o crear uno nuevo.
+ *
+ * @author aaron
+ */
 public class FrmMisProyectos extends JFrame {
     private final Usuario usuario;
     private JPanel tarjetas;
     private JLabel estado;
 
+    /**
+     * Abre el listado de proyectos del usuario después del registro o del inicio de
+     * sesión.
+     *
+     * @param usuario Usuario autenticado.
+     * @throws IllegalArgumentException Si falta el usuario o su identificador.
+     */
     public FrmMisProyectos(Usuario usuario) {
         if (usuario == null || usuario.getId() == null) throw new IllegalArgumentException("Debes iniciar sesión.");
         this.usuario = usuario;
@@ -21,6 +34,10 @@ public class FrmMisProyectos extends JFrame {
         cargarProyectos();
     }
 
+    /**
+     * Organiza las tarjetas y los accesos para publicar, actualizar el listado y cerrar
+     * sesión.
+     */
     private void iniciarComponentes() {
         add(Estilo.navegacion(this, usuario, "Mis Proyectos"), BorderLayout.NORTH);
         JPanel contenido = new JPanel(new BorderLayout(20, 20));
@@ -47,11 +64,20 @@ public class FrmMisProyectos extends JFrame {
         add(contenido);
     }
 
+    /**
+     * Consulta los proyectos del usuario por su identificador y actualiza el listado al
+     * terminar.
+     */
     void cargarProyectos() {
         estado.setText("Consultando proyectos...");
         Estilo.ejecutar(this, () -> new ProyectoServicio().listarProyectosDeUsuario(usuario.getId()), this::mostrar);
     }
 
+    /**
+     * Reemplaza las tarjetas anteriores y muestra cuántos proyectos tiene la cuenta.
+     *
+     * @param proyectos Proyectos devueltos por la consulta.
+     */
     private void mostrar(List<Proyecto> proyectos) {
         tarjetas.removeAll();
         for (Proyecto proyecto : proyectos) tarjetas.add(tarjeta(proyecto));
@@ -61,6 +87,12 @@ public class FrmMisProyectos extends JFrame {
         tarjetas.repaint();
     }
 
+    /**
+     * Prepara el resumen del proyecto y su botón para abrir el detalle.
+     *
+     * @param proyecto Proyecto publicado por el usuario.
+     * @return Tarjeta con estado, categoría, título y descripción.
+     */
     private JPanel tarjeta(Proyecto proyecto) {
         JPanel tarjeta = new JPanel(new BorderLayout(0, 12));
         tarjeta.setPreferredSize(new Dimension(320, 230));

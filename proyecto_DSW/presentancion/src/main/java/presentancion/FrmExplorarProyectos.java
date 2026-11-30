@@ -11,7 +11,11 @@ import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
-/** Proyectos activos de otros usuarios, con búsqueda y categoría. */
+/**
+ * Permite explorar los proyectos activos de otros usuarios y consultar su detalle.
+ *
+ * @author aaron
+ */
 public class FrmExplorarProyectos extends JFrame {
     private final Usuario usuario;
     private final JTextField txtBuscar = new JTextField();
@@ -20,6 +24,11 @@ public class FrmExplorarProyectos extends JFrame {
     private final JLabel estado = new JLabel("Consultando proyectos...");
     private List<Proyecto> proyectos = List.of();
 
+    /**
+     * Abre el catálogo y prepara los filtros por texto y categoría.
+     *
+     * @param usuario Usuario autenticado cuyos proyectos se excluyen del catálogo.
+     */
     public FrmExplorarProyectos(Usuario usuario) {
         this.usuario = usuario;
         Estilo.ventana(this, "Explorar proyectos", 880, 740);
@@ -52,6 +61,10 @@ public class FrmExplorarProyectos extends JFrame {
         cargar();
     }
 
+    /**
+     * Consulta los proyectos activos y conserva los de otros usuarios para aplicar los
+     * filtros.
+     */
     private void cargar() {
         proyectos = List.of();
         tarjetas.removeAll();
@@ -63,6 +76,10 @@ public class FrmExplorarProyectos extends JFrame {
                 lista -> { proyectos = lista; filtrar(); });
     }
 
+    /**
+     * Actualiza las tarjetas según la categoría y el texto que aparezca en el título o la
+     * descripción.
+     */
     private void filtrar() {
         tarjetas.removeAll();
         String texto = txtBuscar.getText().trim().toLowerCase(Locale.ROOT);
@@ -78,6 +95,12 @@ public class FrmExplorarProyectos extends JFrame {
         tarjetas.repaint();
     }
 
+    /**
+     * Muestra la categoría, el título y la descripción con acceso al detalle del proyecto.
+     *
+     * @param p Proyecto que se presenta en el catálogo.
+     * @return Tarjeta del proyecto.
+     */
     private JPanel tarjeta(Proyecto p) {
         JPanel tarjeta = new JPanel(new BorderLayout(0, 12));
         tarjeta.setBackground(Color.WHITE);

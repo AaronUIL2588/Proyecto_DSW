@@ -9,6 +9,12 @@ import enumeradores.EstadoVerificacion;
 import java.awt.*;
 import javax.swing.*;
 
+/**
+ * Muestra los datos de la cuenta, su estado de verificación y el recuento de proyectos
+ * activos y finalizados.
+ *
+ * @author aaron
+ */
 public class FrmPerfilCliente extends JFrame {
     private Usuario usuario;
     private final JLabel identidad = new JLabel("Inicia sesión para consultar tu perfil.");
@@ -24,8 +30,21 @@ public class FrmPerfilCliente extends JFrame {
     private final JTextField txtTelefono = new JTextField();
     private final JTextField txtDescripcion = new JTextField();
     private final JButton guardar = Estilo.boton("Guardar Cambios", new Color(132, 120, 237), Color.WHITE);
+    /**
+     * Agrupa el perfil y los contadores que se actualizan juntos en la pantalla.
+     *
+     * @param usuario Usuario consultado.
+     * @param activos Cantidad de proyectos activos.
+     * @param finalizados Cantidad de proyectos finalizados.
+     */
     private record Resumen(Usuario usuario, long activos, long finalizados) {}
 
+    /**
+     * Abre el perfil del cliente y consulta los datos con los que se llenará el
+     * formulario.
+     *
+     * @param usuario Usuario autenticado.
+     */
     public FrmPerfilCliente(Usuario usuario) {
         this.usuario = usuario;
         Estilo.ventana(this, "Mi perfil de cliente", 980, 850);
@@ -77,6 +96,12 @@ public class FrmPerfilCliente extends JFrame {
         });
     }
 
+    /**
+     * Actualiza el nombre, el estado de verificación y el acceso disponible para el
+     * freelancer.
+     *
+     * @param usuario Perfil que se acaba de consultar o guardar.
+     */
     private void mostrarIdentidad(Usuario usuario) {
         this.usuario = usuario;
         identidad.setText(Estilo.nombre(usuario) + " · @" + usuario.getNombreUsuario());
@@ -93,6 +118,13 @@ public class FrmPerfilCliente extends JFrame {
         repaint();
     }
 
+    /**
+     * Crea una etiqueta para mostrar la cantidad de proyectos de un estado.
+     *
+     * @param nombre Nombre del estado mostrado.
+     * @param color Color de fondo del contador.
+     * @return Etiqueta que se actualiza al cargar el perfil.
+     */
     private static JLabel contador(String nombre, Color color) {
         JLabel label = new JLabel(nombre + ": —", SwingConstants.CENTER);
         label.setOpaque(true);
@@ -102,6 +134,11 @@ public class FrmPerfilCliente extends JFrame {
         return label;
     }
 
+    /**
+     * Prepara los campos editables y el botón para guardar sus valores.
+     *
+     * @return Panel de edición del perfil.
+     */
     private JPanel editor() {
         JPanel panel = Estilo.vertical(Color.WHITE);
         Estilo.margen(panel, 20);
@@ -125,6 +162,11 @@ public class FrmPerfilCliente extends JFrame {
         return panel;
     }
 
+    /**
+     * Llena los campos con el perfil recuperado y habilita el guardado.
+     *
+     * @param usuario Usuario cuyos datos se muestran en el editor.
+     */
     private void mostrarDatos(Usuario usuario) {
         txtNombre.setText(usuario.getNombres());
         txtPaterno.setText(usuario.getApellidoPaterno());
@@ -136,12 +178,22 @@ public class FrmPerfilCliente extends JFrame {
         guardar.setEnabled(true);
     }
 
+    /**
+     * Añade un campo de texto con su etiqueta al panel de edición.
+     *
+     * @param panel Panel donde se agrega el campo.
+     * @param nombre Etiqueta visible.
+     * @param control Campo en el que se captura el valor.
+     */
     private void campo(JPanel panel, String nombre, JTextField control) {
         JPanel campo = Estilo.campo(nombre, control);
         campo.setBackground(Color.WHITE);
         panel.add(campo);
     }
 
+    /**
+     * Recoge los cambios del formulario y actualiza el perfil de la cuenta autenticada.
+     */
     private void guardarPerfil() {
         String nombres = txtNombre.getText().trim();
         String paterno = txtPaterno.getText().trim();
@@ -152,6 +204,8 @@ public class FrmPerfilCliente extends JFrame {
         String descripcion = txtDescripcion.getText().trim();
         Estilo.ejecutar(this, () -> {
             UsuarioServicio servicio = new UsuarioServicio();
+            // Se parte del perfil guardado para conservar los datos que este formulario no
+            // edita.
             Usuario perfil = servicio.obtenerPerfil(usuario.getId());
             perfil.setNombres(nombres);
             perfil.setApellidoPaterno(paterno);

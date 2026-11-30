@@ -14,13 +14,34 @@ import enumeradores.*;
 import java.awt.*;
 import javax.swing.*;
 
+/**
+ * Muestra un proyecto y las acciones disponibles para quien lo consulta. El dueño puede
+ * gestionar postulaciones e hitos desde esta ventana.
+ *
+ * @author aaron
+ */
 public class FrmDetalleProyecto extends JFrame {
     private final Long proyectoId;
     private final JPanel contenido = new JPanel(new BorderLayout(30, 0));
 
     private final Usuario usuario;
+    
+    /**
+     * Reúne los datos que se muestran después de consultar el proyecto.
+     *
+     * @param proyecto Proyecto consultado.
+     * @param postulaciones Postulaciones consultadas para el dueño.
+     * @param hitos Hitos del proyecto.
+     * @param total Importe recaudado por aportaciones.
+     */
     private record Detalle(Proyecto proyecto, List<Postulacion> postulaciones, List<Hito> hitos, double total) {}
 
+    /**
+     * Abre el detalle del proyecto elegido en el listado.
+     *
+     * @param usuario Usuario que está consultando el proyecto.
+     * @param proyectoId Identificador del proyecto seleccionado.
+     */
     public FrmDetalleProyecto(Usuario usuario, Long proyectoId) {
         this.usuario = usuario;
         this.proyectoId = proyectoId;
@@ -31,6 +52,9 @@ public class FrmDetalleProyecto extends JFrame {
         cargar();
     }
 
+    /**
+     * Muestra el estado de carga mientras se consultan los datos del detalle.
+     */
     private void cargar() {
         contenido.removeAll();
         contenido.add(new JLabel("Consultando el proyecto..."));
@@ -39,15 +63,28 @@ public class FrmDetalleProyecto extends JFrame {
         contenido.repaint();
     }
 
+    /**
+     * Consulta el proyecto, sus hitos y el total recaudado. Incluye las postulaciones
+     * cuando la cuenta pertenece al dueño.
+     *
+     * @return Datos necesarios para dibujar el detalle.
+     */
     private Detalle consultar() {
         ProyectoServicio servicio = new ProyectoServicio();
         Proyecto proyecto = servicio.obtenerProyecto(proyectoId);
+        // La lista de postulantes solo se consulta para la vista del dueño.
         boolean propio = usuario.getId().equals(proyecto.getUsuario().getId());
         return new Detalle(proyecto,
                 propio ? new PostulacionServicio().listarPorProyecto(proyectoId) : List.of(),
                 new HitoServicio().listarPorProyecto(proyectoId), servicio.obtenerTotalRecaudado(proyectoId));
     }
 
+    /**
+     * Actualiza el detalle y habilita las acciones que corresponden al usuario y al estado
+     * del proyecto.
+     *
+     * @param datos Resultado de la consulta del proyecto.
+     */
     private void mostrar(Detalle datos) {
         Proyecto proyecto = datos.proyecto();
         boolean propio = usuario.getId().equals(proyecto.getUsuario().getId());
@@ -121,6 +158,14 @@ public class FrmDetalleProyecto extends JFrame {
         contenido.repaint();
     }
 
+    /**
+     * Muestra el mensaje del postulante, el acceso a su perfil y la opción de
+     * seleccionarlo cuando corresponda.
+     *
+     * @param postulacion Postulación que se presenta.
+     * @param estadoProyecto Estado actual del proyecto.
+     * @return Tarjeta del postulante.
+     */
     private JPanel tarjetaPostulacion(Postulacion postulacion, EstadoProyecto estadoProyecto) {
         JPanel panel = caja(Estilo.nombre(postulacion.getUsuario()));
         Estilo.agregar(panel, Estilo.texto(postulacion.getMensaje(), Color.WHITE));
@@ -153,6 +198,13 @@ public class FrmDetalleProyecto extends JFrame {
         return panel;
     }
 
+    /**
+     * Agrupa el estado actual y las acciones para finalizar, cancelar o reactivar el
+     * proyecto.
+     *
+     * @param proyecto Proyecto administrado por el dueño.
+     * @return Panel de gestión del estado.
+     */
     private JPanel panelEstado(Proyecto proyecto) {
         JPanel panel = caja("Estado del Proyecto");
         Estilo.agregar(panel, new JLabel(String.valueOf(proyecto.getEstado())));
@@ -187,6 +239,12 @@ public class FrmDetalleProyecto extends JFrame {
         return panel;
     }
 
+    /**
+     * Prepara una sección con fondo blanco, borde y encabezado para el detalle.
+     *
+     * @param titulo Texto del encabezado.
+     * @return Panel al que se agregan los datos de la sección.
+     */
     private JPanel caja(String titulo) {
         JPanel panel = Estilo.vertical(Color.WHITE);
         panel.setBorder(BorderFactory.createCompoundBorder(Estilo.BORDE,
@@ -196,6 +254,12 @@ public class FrmDetalleProyecto extends JFrame {
         return panel;
     }
 
+    /**
+     * Oculta el detalle mientras se realiza una acción y vuelve a consultar el proyecto al
+     * cerrar esa ventana.
+     *
+     * @param accion Formulario que se abre desde el detalle.
+     */
     private void abrirAccion(JFrame accion) {
         setVisible(false);
         accion.addWindowListener(new java.awt.event.WindowAdapter() {
@@ -208,6 +272,13 @@ public class FrmDetalleProyecto extends JFrame {
         accion.setVisible(true);
     }
 
+    /**
+     * Muestra lo recaudado y, cuando existe una meta positiva, el porcentaje alcanzado.
+     *
+     * @param meta Monto requerido por el proyecto, si está disponible.
+     * @param recaudado Suma de las aportaciones registradas.
+     * @return Panel de financiamiento del proyecto.
+     */
     private JPanel financiamiento(BigDecimal meta, double recaudado) {
         JPanel panel = caja("Financiamiento");
         NumberFormat moneda = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-MX"));

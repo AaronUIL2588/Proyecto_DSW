@@ -12,14 +12,31 @@ import enumeradores.EstadoProyecto;
 import java.awt.*;
 import javax.swing.*;
 
+/**
+ * Permite al dueño revisar las entregas marcadas como completadas en su proyecto.
+ *
+ * @author aaron
+ */
 public class FrmRevisionHitos extends JFrame {
     private final Long proyectoId;
     private final JPanel lista = Estilo.vertical(Estilo.FONDO);
     private final JLabel titulo = Estilo.titulo("Revisar hitos");
 
     private final Usuario usuario;
+    /**
+     * Reúne el proyecto y los hitos que se revisan en la misma consulta de pantalla.
+     *
+     * @param proyecto Proyecto del dueño autenticado.
+     * @param hitos Hitos que pertenecen al proyecto.
+     */
     private record Revision(Proyecto proyecto, List<Hito> hitos) {}
 
+    /**
+     * Abre la revisión de entregas de un proyecto específico.
+     *
+     * @param usuario Usuario que solicita revisar las entregas.
+     * @param proyectoId Identificador del proyecto seleccionado.
+     */
     public FrmRevisionHitos(Usuario usuario, Long proyectoId) {
         this.usuario = usuario;
         this.proyectoId = proyectoId;
@@ -38,6 +55,10 @@ public class FrmRevisionHitos extends JFrame {
         cargar();
     }
 
+    /**
+     * Comprueba que el proyecto pertenece al usuario y muestra los hitos completados
+     * pendientes de revisión.
+     */
     private void cargar() {
         lista.removeAll();
         Estilo.ejecutar(this, () -> {
@@ -62,6 +83,14 @@ public class FrmRevisionHitos extends JFrame {
         });
     }
 
+    /**
+     * Muestra la descripción y las notas de entrega con las opciones para resolver la
+     * revisión.
+     *
+     * @param hito Hito completado que se va a revisar.
+     * @param activo Indica si el proyecto todavía permite aprobar o rechazar la entrega.
+     * @return Tarjeta de revisión del hito.
+     */
     private JPanel tarjeta(Hito hito, boolean activo) {
         JPanel tarjeta = new JPanel(new BorderLayout(0, 14));
         tarjeta.setBackground(Color.WHITE);
@@ -89,6 +118,13 @@ public class FrmRevisionHitos extends JFrame {
         return tarjeta;
     }
 
+    /**
+     * Pide confirmación antes de aprobar o rechazar el hito y actualiza las entregas
+     * pendientes.
+     *
+     * @param hito Hito seleccionado por el dueño.
+     * @param aprobar {@code true} para aprobar la entrega; {@code false} para rechazarla.
+     */
     private void decidir(Hito hito, boolean aprobar) {
         String accion = aprobar ? "aprobar" : "rechazar";
         if (JOptionPane.showConfirmDialog(this, "¿Deseas " + accion + " el hito " + hito.getNombre() + "?",

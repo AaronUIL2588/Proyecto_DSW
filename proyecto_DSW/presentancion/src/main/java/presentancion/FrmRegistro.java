@@ -8,6 +8,12 @@ import enumeradores.EstadoVerificacion;
 import java.awt.*;
 import javax.swing.*;
 
+/**
+ * Registro de una cuenta de cliente con opción de solicitar la verificación de cédula como
+ * freelancer.
+ *
+ * @author aaron
+ */
 public class FrmRegistro extends JFrame {
     private JTextField txtNombre, txtUsuario, txtCorreo, txtCedula;
     private JTextField txtApellidoPaterno, txtApellidoMaterno, txtTelefono;
@@ -17,16 +23,28 @@ public class FrmRegistro extends JFrame {
     private JButton btnCliente, btnFreelancer;
     private boolean esFreelancer;
 
+    /**
+     * Abre el registro con la opción de cliente seleccionada.
+     */
     public FrmRegistro() {
         this(false);
     }
 
+    /**
+     * Prepara el registro en la modalidad elegida.
+     *
+     * @param freelancer {@code true} para mostrar desde el inicio los campos de freelancer.
+     */
     public FrmRegistro(boolean freelancer) {
         Estilo.ventana(this, "Registrarse", 580, 770);
         iniciarComponentes();
         cambiarTipo(freelancer);
     }
 
+    /**
+     * Prepara los datos de la cuenta, la confirmación de contraseña y los campos
+     * opcionales de cédula.
+     */
     private void iniciarComponentes() {
         JPanel formulario = Estilo.vertical(Estilo.FONDO);
         Estilo.margen(formulario, 38);
@@ -115,6 +133,11 @@ public class FrmRegistro extends JFrame {
         add(Estilo.scroll(formulario));
     }
 
+    /**
+     * Actualiza la opción seleccionada y la visibilidad de los campos de freelancer.
+     *
+     * @param freelancer Indica si el usuario eligió ofrecer sus servicios.
+     */
     private void cambiarTipo(boolean freelancer) {
         esFreelancer = freelancer;
         btnCliente.setBackground(freelancer ? Estilo.FONDO : Estilo.MORADO);
@@ -129,6 +152,10 @@ public class FrmRegistro extends JFrame {
         repaint();
     }
 
+    /**
+     * Comprueba las contraseñas, solicita la validación de cédula cuando corresponde y
+     * abre Mis Proyectos tras guardar la cuenta.
+     */
     private void registrarUsuario() {
         char[] clave = txtContrasena.getPassword();
         char[] confirmacion = txtConfirmar.getPassword();

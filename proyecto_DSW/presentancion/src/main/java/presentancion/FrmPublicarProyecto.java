@@ -12,7 +12,12 @@ import java.awt.*;
 import java.math.BigDecimal;
 import javax.swing.*;
 
-/** Publicación mediante ProyectoServicio para el usuario autenticado. */
+/**
+ * Formulario para publicar un proyecto con su monto requerido, contacto y lista de hitos
+ * iniciales.
+ *
+ * @author aaron
+ */
 public class FrmPublicarProyecto extends JFrame {
     private final Usuario usuario;
     private JTextField txtTitulo;
@@ -25,12 +30,21 @@ public class FrmPublicarProyecto extends JFrame {
     private final JTable tabla = new JTable(modelo);
     private String tipoContacto = "Correo";
 
+    /**
+     * Prepara la publicación de un proyecto a nombre del usuario autenticado.
+     *
+     * @param usuario Usuario que quedará como dueño del proyecto.
+     */
     public FrmPublicarProyecto(Usuario usuario) {
         this.usuario = usuario;
         Estilo.ventana(this, "Publicar proyecto", 720, 900);
         iniciarComponentes();
     }
 
+    /**
+     * Distribuye los datos del proyecto, las opciones de contacto y la tabla de hitos en
+     * el formulario.
+     */
     private void iniciarComponentes() {
         JPanel exterior = new JPanel(new BorderLayout(0, 16));
         Estilo.margen(exterior, 28);
@@ -117,6 +131,10 @@ public class FrmPublicarProyecto extends JFrame {
         add(Estilo.scroll(exterior));
     }
 
+    /**
+     * Valida los datos capturados, arma el proyecto con sus hitos y lo envía al servicio
+     * para guardarlo.
+     */
     private void publicar() {
         try {
             spnFreelancers.commitEdit();
@@ -144,6 +162,13 @@ public class FrmPublicarProyecto extends JFrame {
         }
     }
 
+    /**
+     * Convierte el monto requerido a un importe positivo con dos decimales.
+     *
+     * @param texto Importe sin separadores de miles, con punto decimal opcional.
+     * @return Monto requerido con escala de dos decimales.
+     * @throws IllegalArgumentException Si el formato no es válido o el importe es cero.
+     */
     static BigDecimal leerMonto(String texto) {
         String valor = texto.trim();
         if (!valor.matches("[0-9]{1,10}(\\.[0-9]{1,2})?")) {
@@ -156,12 +181,24 @@ public class FrmPublicarProyecto extends JFrame {
         return monto.setScale(2);
     }
 
+    /**
+     * Coloca un control con su etiqueta en el formulario de publicación.
+     *
+     * @param formulario Panel que recibe el campo.
+     * @param etiqueta Nombre visible del dato.
+     * @param control Componente usado para la captura.
+     */
     private void agregarCampo(JPanel formulario, String etiqueta, JComponent control) {
         JPanel campo = Estilo.campo(etiqueta, control);
         campo.setBackground(Color.WHITE);
         Estilo.agregar(formulario, campo);
     }
 
+    /**
+     * Prepara la tabla y los botones para agregar o quitar hitos antes de publicar.
+     *
+     * @return Panel de edición de los hitos iniciales.
+     */
     private JPanel panelHitos() {
         JPanel panel = new JPanel(new BorderLayout(0, 8));
         panel.setBackground(Color.WHITE);
@@ -181,7 +218,16 @@ public class FrmPublicarProyecto extends JFrame {
         return panel;
     }
 
+    /**
+     * Lee las filas de la tabla y vincula cada hito con el proyecto que se va a publicar.
+     *
+     * @param proyecto Proyecto al que pertenecen los hitos.
+     * @return Hitos capturados, en el orden de la tabla.
+     * @throws IllegalArgumentException Si alguna fila tiene el nombre o la descripción en blanco.
+     */
     private List<Hito> obtenerHitos(Proyecto proyecto) {
+        // Si el usuario sigue escribiendo en la última celda, hay que pasar su valor al
+        // modelo antes de leer la fila.
         if (tabla.isEditing()) tabla.getCellEditor().stopCellEditing();
         List<Hito> hitos = new ArrayList<>();
         for (int fila = 0; fila < modelo.getRowCount(); fila++) {

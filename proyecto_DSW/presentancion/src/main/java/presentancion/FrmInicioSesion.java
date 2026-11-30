@@ -6,16 +6,28 @@ import java.awt.*;
 import java.util.Arrays;
 import javax.swing.*;
 
+/**
+ * Pantalla de acceso a la plataforma. Desde aquí se puede iniciar sesión o abrir el
+ * registro de una cuenta.
+ *
+ * @author aaron
+ */
 public class FrmInicioSesion extends JFrame {
 
     private JTextField txtCorreo;
     private JPasswordField txtContrasena;
 
+    /**
+     * Prepara el formulario de acceso por correo y contraseña.
+     */
     public FrmInicioSesion() {
         Estilo.ventana(this, "Iniciar sesión", 560, 400);
         iniciarComponentes();
     }
 
+    /**
+     * Configura los campos de acceso y enlaza los botones de registro e inicio de sesión.
+     */
     private void iniciarComponentes() {
 
         JPanel centro = new JPanel(new GridBagLayout());
@@ -69,6 +81,10 @@ public class FrmInicioSesion extends JFrame {
         getRootPane().setDefaultButton(continuar);
     }
 
+    /**
+     * Valida los campos, consulta las credenciales y abre Mis Proyectos con el usuario
+     * autenticado.
+     */
     private void iniciarSesion() {
 
         String correo = txtCorreo.getText().trim();
@@ -105,6 +121,9 @@ public class FrmInicioSesion extends JFrame {
         });
     }
 
+    /**
+     * Muestra el aviso que permite volver a intentar el acceso con otras credenciales.
+     */
     public void mostrarErrorInicio() {
 
         JDialog dialogo = new JDialog(
@@ -145,6 +164,11 @@ public class FrmInicioSesion extends JFrame {
         dialogo.setVisible(true);
     }
 
+    /**
+     * Aplica el estilo de la aplicación y abre la primera ventana en el hilo de Swing.
+     *
+     * @param args Argumentos de ejecución de Java.
+     */
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
 
