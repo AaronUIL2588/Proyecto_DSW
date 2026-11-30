@@ -19,6 +19,7 @@ public class UsuarioBuilder {
     private String correo;
     private String contrasenia;
     private String telefono;
+    private String descripcion;
     private String numeroCedulaProfesional;
     private EstadoVerificacion estadoVerificacion;
 
@@ -127,6 +128,19 @@ public class UsuarioBuilder {
     }
 
     /**
+     * Método para asignar el atributo de la descripción al objeto del tipo Usuario.
+     * Al regresar la instancia de este mismo Builder, se puede encadenar con
+     * varios métodos de manera consecutiva.
+     * 
+     * @param descripcion Valor recibido para asignarlo como atributo
+     * @return Instancia de esta misma clase Builder, que permite encadenar más métodos
+     */
+    public UsuarioBuilder descripcion(String descripcion) {
+        this.descripcion = descripcion;
+        return this;
+    }
+
+    /**
      * Método para asignar el atributo del número de cedula profesional al
      * objeto del tipo Usuario. Al regresar la instancia de este mismo Builder,
      * se puede encadenar con varios métodos de manera consecutiva.
@@ -171,6 +185,7 @@ public class UsuarioBuilder {
         usuario.setCorreo(correo);
         usuario.setContrasenia(contrasenia);
         usuario.setTelefono(telefono);
+        usuario.setDescripcion(descripcion);
         usuario.setNumeroCedulaProfesional(numeroCedulaProfesional);
         usuario.setEstadoVerificacion(estadoVerificacion);
         return usuario;

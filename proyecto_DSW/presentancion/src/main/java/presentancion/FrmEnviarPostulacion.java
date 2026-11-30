@@ -26,6 +26,10 @@ public class FrmEnviarPostulacion extends JFrame {
     private List<Proyecto> proyectos;
 
     public FrmEnviarPostulacion(Usuario usuario) {
+        this(usuario, null);
+    }
+
+    FrmEnviarPostulacion(Usuario usuario, Proyecto proyecto) {
 
         if (usuario == null || usuario.getId() == null) {
             throw new IllegalArgumentException("Se necesita un usuario registrado.");
@@ -42,7 +46,13 @@ public class FrmEnviarPostulacion extends JFrame {
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
         iniciarComponentes();
-        cargarProyectos();
+        if (proyecto == null) {
+            cargarProyectos();
+        } else {
+            proyectos.add(proyecto);
+            cmbProyectos.addItem(proyecto.getId() + " - " + proyecto.getTitulo());
+            cmbProyectos.setEnabled(false);
+        }
     }
 
     private void iniciarComponentes() {

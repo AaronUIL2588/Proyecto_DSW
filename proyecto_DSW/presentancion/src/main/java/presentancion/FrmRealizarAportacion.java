@@ -4,191 +4,345 @@ import APIs.mercadopago.MercadoPagoProcesadorPago;
 import dtos.SolicitudPagoDTO;
 import entidades.Proyecto;
 import entidades.Usuario;
+import enumeradores.EstadoProyecto;
 import interfaces.IAportacionServicio;
-import java.awt.BorderLayout;
-import java.awt.Desktop;
-import java.awt.GridLayout;
+import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.math.BigDecimal;
 import java.net.URI;
-import java.util.ArrayList;
-import java.util.List;
+import java.text.NumberFormat;
+import java.util.Locale;
 import javax.swing.*;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import servicios.AportacionServicio;
-import servicios.NegocioException;
-import servicios.ProyectoServicio;
 
-/**
- * Pantalla para aportar a un proyecto. El pago se hace en dos pasos:
- * 1) "Pagar con Mercado Pago" abre el link de pago en el navegador.
- * 2) "Verificar pago" revisa si se aprobó y, si es así, guarda la aportación.
- *
- * @author rober
- */
 public class FrmRealizarAportacion extends JFrame {
 
     private final Usuario usuario;
-    private final ProyectoServicio proyectoServicio;
-    private final IAportacionServicio aportacionServicio;
+    private final Proyecto proyecto;
+    private final IAportacionServicio servicio;
 
-    private JComboBox<String> cmbProyectos;
-    private JTextField txtMonto;
-    private JLabel lblComision;
-    private JLabel lblEstado;
-    private JButton btnPagar;
-    private JButton btnVerificar;
+    private final boolean disponible;
+    private boolean enviada;
 
-    private final List<Proyecto> proyectos;
+    private final JLabel lblProyecto = new JLabel();
+    private final JLabel lblRecaudado = new JLabel();
 
-    // Datos del pago en curso (null si no hay ninguno)
+    private final JTextField txtMonto = new JTextField("25000");
+    private final JPanel sugeridos = new JPanel(
+            new GridLayout(1, 4, 8, 0));
+
+    private final JLabel lblAporte = new JLabel();
+    private final JLabel lblComision = new JLabel();
+    private final JLabel lblTotal = new JLabel();
+
+    private final JLabel lblEstado = new JLabel(
+            "El pago se realiza en Mercado Pago.");
+
+    private final JButton pagar = Estilo.boton(
+            "Pagar con Mercado Pago", Estilo.VERDE, Color.WHITE);
+
+    private final JButton verificar = Estilo.boton(
+            "Verificar pago", Estilo.VERDE, Color.WHITE);
+
+    private final JButton reabrir = Estilo.boton(
+            "Abrir enlace de pago");
+
     private SolicitudPagoDTO pagoEnCurso;
-    private Long idProyectoPago;
     private double montoPago;
 
-    public FrmRealizarAportacion(Usuario usuario) {
+    public FrmRealizarAportacion(
+            Usuario usuario, Proyecto proyecto, double recaudado) {
 
-        if (usuario == null || usuario.getId() == null) {
-            throw new IllegalArgumentException("Se necesita un usuario registrado.");
+        this(usuario, proyecto, recaudado,
+                new AportacionServicio(
+                        new MercadoPagoProcesadorPago()));
+    }
+
+    FrmRealizarAportacion(
+            Usuario usuario,
+            Proyecto proyecto,
+            double recaudado,
+            IAportacionServicio servicio) {
+
+        if (usuario == null || usuario.getId() == null
+                || proyecto == null || proyecto.getId() == null) {
+
+            throw new IllegalArgumentException(
+                    "Selecciona un proyecto con tu sesión iniciada.");
         }
 
         this.usuario = usuario;
-        proyectoServicio = new ProyectoServicio();
-        // Aquí se elige el sistema de pagos: la pantalla conecta negocio con infraestructura
-        aportacionServicio = new AportacionServicio(new MercadoPagoProcesadorPago());
-        proyectos = new ArrayList<>();
+        this.proyecto = proyecto;
+        this.servicio = servicio;
 
-        setTitle("Realizar aportación");
-        setSize(600, 330);
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        this.disponible =
+                proyecto.getEstado() == EstadoProyecto.ACTIVO;
 
-        iniciarComponentes();
-        cargarProyectos();
+        Estilo.ventana(this, "Aportación", 580, 750);
+
+        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                volver();
+            }
+        });
+
+        iniciarComponentes(recaudado);
     }
 
-    private void iniciarComponentes() {
+    private void iniciarComponentes(double recaudado) {
 
-        setLayout(new BorderLayout(10, 10));
+        JPanel exterior = new JPanel(new BorderLayout(0, 20));
+        Estilo.margen(exterior, 26);
 
-        JPanel formulario = new JPanel(new GridLayout(4, 2, 10, 15));
+        // Sección superior.
 
-        formulario.add(new JLabel("Proyecto:"));
-        cmbProyectos = new JComboBox<>();
-        formulario.add(cmbProyectos);
+        JPanel superior = Estilo.vertical(Estilo.FONDO);
 
-        formulario.add(new JLabel("Monto a aportar ($):"));
-        txtMonto = new JTextField();
-        formulario.add(txtMonto);
+        JButton volver = Estilo.boton("Volver");
+        volver.addActionListener(e -> volver());
 
-        formulario.add(new JLabel("Comisión de plataforma (5%):"));
-        lblComision = new JLabel("$0.00");
-        formulario.add(lblComision);
+        Estilo.agregar(superior, volver);
+        Estilo.espacio(superior, 18);
 
-        formulario.add(new JLabel("Estado del pago:"));
-        lblEstado = new JLabel("Sin pago iniciado");
-        formulario.add(lblEstado);
+        JPanel ficha = Estilo.vertical(Color.WHITE);
 
-        formulario.setBorder(BorderFactory.createEmptyBorder(15, 15, 0, 15));
-        add(formulario, BorderLayout.CENTER);
+        ficha.setBorder(BorderFactory.createCompoundBorder(
+                Estilo.BORDE,
+                BorderFactory.createEmptyBorder(14, 14, 14, 14)));
 
-        JPanel botones = new JPanel();
+        Estilo.agregar(ficha, new JLabel("Apoyando a:"));
+        Estilo.espacio(ficha, 6);
 
-        JButton btnCalcular = new JButton("Calcular comisión");
-        btnPagar = new JButton("Pagar con Mercado Pago");
-        btnVerificar = new JButton("Verificar pago");
-        btnVerificar.setEnabled(false);
+        lblProyecto.setText(proyecto.getTitulo());
 
-        botones.add(btnCalcular);
-        botones.add(btnPagar);
-        botones.add(btnVerificar);
+        Estilo.agregar(ficha, lblProyecto);
+        Estilo.espacio(ficha, 12);
 
-        add(botones, BorderLayout.SOUTH);
+        lblRecaudado.setForeground(Estilo.VERDE);
 
-        btnCalcular.addActionListener(e -> calcularComision());
-        btnPagar.addActionListener(e -> iniciarPago());
-        btnVerificar.addActionListener(e -> verificarPago());
+        if (disponible) {
+            lblRecaudado.setText(
+                    moneda(recaudado) + " recaudados");
+        } else {
+            lblRecaudado.setText(
+                    "Este proyecto ya no está activo.");
+        }
+
+        Estilo.agregar(ficha, lblRecaudado);
+        Estilo.agregar(superior, ficha);
+
+        exterior.add(superior, BorderLayout.NORTH);
+
+        // Formulario de aportación.
+
+        JPanel formulario = Estilo.vertical(Color.WHITE);
+
+        Estilo.margen(formulario, 20);
+        Estilo.agregar(formulario, new JLabel("Montos Sugeridos"));
+        Estilo.espacio(formulario, 12);
+
+        sugeridos.setOpaque(false);
+
+        for (int valor : new int[]{100000, 50000, 25000, 5000}) {
+
+            JButton boton = Estilo.boton(moneda(valor));
+
+            boton.setBorder(BorderFactory.createCompoundBorder(
+                    Estilo.BORDE,
+                    BorderFactory.createEmptyBorder(8, 4, 8, 4)));
+
+            boton.addActionListener(
+                    e -> txtMonto.setText(Integer.toString(valor)));
+
+            sugeridos.add(boton);
+        }
+
+        sugeridos.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 36));
+
+        Estilo.agregar(formulario, sugeridos);
+        Estilo.espacio(formulario, 18);
+
+        JPanel personalizado = Estilo.campo(
+                "Monto (MXN): ejemplo 25000.50, sin separadores de miles",
+                txtMonto);
+
+        personalizado.setBackground(Color.WHITE);
+
+        Estilo.agregar(formulario, personalizado);
+        Estilo.espacio(formulario, 28);
+
+        // Desglose de la aportación.
+
+        JPanel desglose = Estilo.redondeado(Estilo.FONDO);
+
+        desglose.setLayout(new GridLayout(4, 2, 12, 18));
+
+        Estilo.margen(desglose, 22);
+
+        desglose.add(new JLabel("Desglose de tu aporte"));
+        desglose.add(new JLabel());
+
+        desglose.add(new JLabel("Aporte al Proyecto"));
+        desglose.add(lblAporte);
+
+        desglose.add(new JLabel("Comisión (5%)"));
+        desglose.add(lblComision);
+
+        desglose.add(new JLabel("Total a pagar"));
+        desglose.add(lblTotal);
+
+        desglose.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 200));
+
+        Estilo.agregar(formulario, desglose);
+
+        exterior.add(formulario, BorderLayout.CENTER);
+
+        // Sección inferior y operaciones de pago.
+
+        JPanel inferior = Estilo.vertical(Estilo.FONDO);
+
+        Estilo.agregar(inferior, lblEstado);
+        Estilo.espacio(inferior, 10);
+
+        pagar.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 36));
+
+        verificar.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 36));
+
+        reabrir.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 36));
+
+        Estilo.agregar(inferior, pagar);
+        Estilo.agregar(inferior, verificar);
+        Estilo.agregar(inferior, reabrir);
+
+        verificar.setVisible(false);
+        reabrir.setVisible(false);
+
+        pagar.addActionListener(e -> iniciarPago());
+
+        verificar.addActionListener(e -> verificarPago());
+
+        reabrir.addActionListener(e -> {
+            if (pagoEnCurso != null) {
+                abrirNavegador(pagoEnCurso.getUrlPago());
+            }
+        });
+
+        exterior.add(inferior, BorderLayout.SOUTH);
+
+        add(Estilo.scroll(exterior));
+
+        // Actualización automática del desglose.
+
+        txtMonto.getDocument().addDocumentListener(
+                new DocumentListener() {
+
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                actualizarDesglose();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                actualizarDesglose();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                actualizarDesglose();
+            }
+        });
+
+        if (!disponible) {
+            txtMonto.setEditable(false);
+
+            for (Component boton : sugeridos.getComponents()) {
+                boton.setEnabled(false);
+            }
+
+            lblEstado.setText(
+                    "No es posible aportar a este proyecto.");
+        }
+
+        actualizarDesglose();
     }
 
-    private void cargarProyectos() {
+    static String moneda(double monto) {
+        return NumberFormat.getCurrencyInstance(
+                Locale.forLanguageTag("es-MX")).format(monto);
+    }
 
-        try {
+    private double leerMonto() {
 
-            cmbProyectos.removeAllItems();
-            proyectos.clear();
+        String texto = txtMonto.getText().trim();
 
-            for (Proyecto proyecto : proyectoServicio.listarProyectosActivos()) {
+        if (!texto.matches("[0-9]{1,10}(\\.[0-9]{1,2})?")) {
+            return 0;
+        }
 
-                if (!proyecto.getUsuario().getId().equals(usuario.getId())) {
-                    proyectos.add(proyecto);
-                    cmbProyectos.addItem(proyecto.getId() + " - " + proyecto.getTitulo());
-                }
-            }
+        return new BigDecimal(texto).doubleValue();
+    }
 
-            if (proyectos.isEmpty()) {
-                cmbProyectos.addItem("No hay proyectos disponibles");
-            }
+    private void actualizarDesglose() {
 
-        } catch (NegocioException e) {
-            JOptionPane.showMessageDialog(this, "Error al cargar proyectos: " + e.getMessage());
-        } catch (RuntimeException e) {
-            mostrarErrorInesperado(e);
+        double monto = leerMonto();
+
+        pagar.setEnabled(
+                disponible
+                && !enviada
+                && monto > 0
+                && pagoEnCurso == null);
+
+        if (monto > 0) {
+
+            double comision = servicio.calcularComision(monto);
+            double total = monto + comision;
+
+            lblAporte.setText(moneda(monto));
+            lblComision.setText(moneda(comision));
+            lblTotal.setText(moneda(total));
+
+            txtMonto.setToolTipText(
+                    "Monto positivo, hasta dos decimales "
+                    + "y máximo 9999999999.99.");
+
+        } else {
+
+            lblAporte.setText("—");
+            lblComision.setText("—");
+            lblTotal.setText("Ingresa un monto válido");
+
+            txtMonto.setToolTipText(
+                    "Ingresa un monto válido.");
         }
     }
 
-    private Double leerMonto() {
-
-        try {
-
-            double monto = Double.parseDouble(txtMonto.getText().trim());
-
-            if (monto <= 0) {
-                throw new NumberFormatException();
-            }
-
-            return monto;
-
-        } catch (NumberFormatException e) {
-
-            JOptionPane.showMessageDialog(this, "Ingresa un monto numérico mayor a cero.");
-            return null;
-        }
-    }
-
-    private void calcularComision() {
-
-        Double monto = leerMonto();
-
-        if (monto == null) {
-            return;
-        }
-
-        lblComision.setText(String.format("$%.2f", aportacionServicio.calcularComision(monto)));
-    }
-
-    /**
-     * Paso 1: crea el pago en Mercado Pago y abre el link en el navegador.
-     */
     private void iniciarPago() {
 
-        int indice = cmbProyectos.getSelectedIndex();
+        double monto = leerMonto();
 
-        if (indice < 0 || indice >= proyectos.size()) {
-            JOptionPane.showMessageDialog(this, "No hay un proyecto disponible.");
+        if (!disponible || enviada
+                || monto <= 0 || pagoEnCurso != null) {
             return;
         }
-
-        Double monto = leerMonto();
-
-        if (monto == null) {
-            return;
-        }
-
-        double comision = aportacionServicio.calcularComision(monto);
+        
+        double comision = servicio.calcularComision(monto);
+        double total = monto + comision;
 
         int opcion = JOptionPane.showConfirmDialog(
                 this,
-                String.format(
-                        "Aportación: $%.2f%nComisión (5%%): $%.2f%n"
-                        + "Se abrirá Mercado Pago en el navegador. ¿Deseas continuar?",
-                        monto, comision),
+                "Total a pagar: " + moneda(total)
+                + " MXN\nSe abrirá Mercado Pago. ¿Deseas continuar?",
                 "Confirmar aportación",
                 JOptionPane.YES_NO_OPTION);
 
@@ -196,105 +350,115 @@ public class FrmRealizarAportacion extends JFrame {
             return;
         }
 
-        try {
+        Estilo.ejecutar(this,
+                () -> servicio.iniciarPago(
+                        usuario.getId(),
+                        proyecto.getId(),
+                        monto),
+                solicitud -> {
 
-            Long idProyecto = proyectos.get(indice).getId();
-            SolicitudPagoDTO solicitud = aportacionServicio.iniciarPago(usuario.getId(), idProyecto, monto);
+                    pagoEnCurso = solicitud;
+                    montoPago = monto;
 
-            // Se guardan los datos para verificar exactamente este pago después
-            pagoEnCurso = solicitud;
-            idProyectoPago = idProyecto;
-            montoPago = monto;
+                    txtMonto.setEditable(false);
 
-            abrirNavegador(solicitud.getUrlPago());
+                    for (Component boton : sugeridos.getComponents()) {
+                        boton.setEnabled(false);
+                    }
 
-            lblEstado.setText("Esperando pago...");
-            bloquearFormulario(true);
+                    pagar.setVisible(false);
+                    verificar.setVisible(true);
+                    reabrir.setVisible(true);
 
-            JOptionPane.showMessageDialog(this,
-                    "Completa el pago en el navegador y después presiona \"Verificar pago\".");
+                    lblEstado.setText(
+                            "Completa el pago en Mercado Pago "
+                            + "y pulsa Verificar pago.");
 
-        } catch (NegocioException e) {
-            JOptionPane.showMessageDialog(this, e.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
-        } catch (RuntimeException e) {
-            mostrarErrorInesperado(e);
-        }
+                    abrirNavegador(solicitud.getUrlPago());
+                });
     }
 
-    /**
-     * Paso 2: pregunta si el pago ya se aprobó. Si sí, la aportación queda guardada.
-     */
     private void verificarPago() {
 
-        if (pagoEnCurso == null) {
+        if (pagoEnCurso == null || enviada) {
             return;
         }
 
-        try {
+        String referencia = pagoEnCurso.getReferencia();
 
-            aportacionServicio.confirmarAportacion(
-                    usuario.getId(), idProyectoPago, montoPago, pagoEnCurso.getReferencia());
+        Estilo.ejecutar(this,
+                () -> servicio.confirmarAportacion(
+                        usuario.getId(),
+                        proyecto.getId(),
+                        montoPago,
+                        referencia),
+                guardada -> {
 
-            JOptionPane.showMessageDialog(this, "Pago aprobado. La aportación se registró correctamente.");
-            limpiar();
+                    if (guardada == null || guardada.getId() == null) {
+                        JOptionPane.showMessageDialog(
+                                this,
+                                "No se pudo confirmar la aportación.",
+                                "Aportación",
+                                JOptionPane.WARNING_MESSAGE);
+                        return;
+                    }
 
-        } catch (NegocioException e) {
-            // Por ejemplo "El pago aún no ha sido aprobado": se puede volver a verificar
-            JOptionPane.showMessageDialog(this, e.getMessage(), "Pago pendiente", JOptionPane.WARNING_MESSAGE);
-        } catch (RuntimeException e) {
-            mostrarErrorInesperado(e);
-        }
+                    enviada = true;
+                    pagoEnCurso = null;
+
+                    FrmConfirmacionAporte confirmacion =
+                            new FrmConfirmacionAporte(this, guardada);
+
+                    setVisible(false);
+                    confirmacion.setVisible(true);
+                    dispose();
+                });
     }
 
-    /**
-     * Abre el link de pago en el navegador. Si no se puede, lo muestra para copiarlo.
-     */
     private void abrirNavegador(String url) {
 
         try {
 
-            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+            if (Desktop.isDesktopSupported()
+                    && Desktop.getDesktop().isSupported(
+                            Desktop.Action.BROWSE)) {
+
                 Desktop.getDesktop().browse(new URI(url));
                 return;
             }
 
         } catch (Exception e) {
-            // Si falla, se muestra el link abajo
+            // Permite copiar el enlace si el navegador no se abre.
         }
 
-        JTextField txtLink = new JTextField(url);
-        txtLink.setEditable(false);
-        JOptionPane.showMessageDialog(this, txtLink, "Copia este link en tu navegador",
+        JTextField enlace = new JTextField(url);
+        enlace.setEditable(false);
+
+        JOptionPane.showMessageDialog(
+                this,
+                enlace,
+                "Copia este enlace en tu navegador",
                 JOptionPane.INFORMATION_MESSAGE);
     }
 
-    /**
-     * Mientras hay un pago en curso no se puede cambiar el proyecto ni el monto.
-     */
-    private void bloquearFormulario(boolean pagoIniciado) {
-        cmbProyectos.setEnabled(!pagoIniciado);
-        txtMonto.setEnabled(!pagoIniciado);
-        btnPagar.setEnabled(!pagoIniciado);
-        btnVerificar.setEnabled(pagoIniciado);
-    }
+    private void volver() {
 
-    /**
-     * Errores que no son de negocio (por ejemplo, la base de datos no responde).
-     * Se registran en consola y al usuario se le muestra un mensaje general.
-     */
-    private void mostrarErrorInesperado(RuntimeException e) {
-        e.printStackTrace();
-        JOptionPane.showMessageDialog(this, "Ocurrió un error inesperado. Intenta de nuevo.",
-                "Error", JOptionPane.ERROR_MESSAGE);
-    }
+        if (!isEnabled()) {
+            return;
+        }
 
-    private void limpiar() {
-        pagoEnCurso = null;
-        idProyectoPago = null;
-        montoPago = 0;
-        txtMonto.setText("");
-        lblComision.setText("$0.00");
-        lblEstado.setText("Sin pago iniciado");
-        bloquearFormulario(false);
+        if (pagoEnCurso != null
+                && JOptionPane.showConfirmDialog(
+                        this,
+                        "Al salir perderás el enlace para verificar "
+                        + "este pago. ¿Salir de todos modos?",
+                        "Pago en curso",
+                        JOptionPane.YES_NO_OPTION)
+                != JOptionPane.YES_OPTION) {
+
+            return;
+        }
+
+        dispose();
     }
 }

@@ -176,9 +176,10 @@ public class AportacionServicio implements IAportacionServicio {
 
         String referencia = "AP-" + idUusario + "-" + idProyecto + "-" + System.currentTimeMillis();
         String descripcion = "Aportación al proyecto: " + aportacion.getProyecto().getTitulo();
+        double total = aportacion.getMonto() + aportacion.getComisionPlataforma();
 
         try {
-            String urlPago = procesadorPago.crearPago(referencia, descripcion, aportacion.getMonto());
+            String urlPago = procesadorPago.crearPago(referencia, descripcion, total);
             return new SolicitudPagoDTO(referencia, urlPago);
         } catch (RuntimeException e) {
             throw new NegocioException("No se pudo conectar con el sistema de pagos, intenta más tarde");

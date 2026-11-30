@@ -1,0 +1,171 @@
+package presentancion;
+
+import APIs.apimarket.ApiMarketValidadorCedula;
+import servicios.UsuarioServicio;
+
+import entidades.Usuario;
+import enumeradores.EstadoVerificacion;
+import java.awt.*;
+import javax.swing.*;
+
+public class FrmRegistro extends JFrame {
+    private JTextField txtNombre, txtUsuario, txtCorreo, txtCedula;
+    private JTextField txtApellidoPaterno, txtApellidoMaterno, txtTelefono;
+    private JPasswordField txtContrasena, txtConfirmar;
+    private JComboBox<String> cmbHabilidades;
+    private JPanel panelFreelancer;
+    private JButton btnCliente, btnFreelancer;
+    private boolean esFreelancer;
+
+    public FrmRegistro() {
+        this(false);
+    }
+
+    public FrmRegistro(boolean freelancer) {
+        Estilo.ventana(this, "Registrarse", 580, 770);
+        iniciarComponentes();
+        cambiarTipo(freelancer);
+    }
+
+    private void iniciarComponentes() {
+        JPanel formulario = Estilo.vertical(Estilo.FONDO);
+        Estilo.margen(formulario, 38);
+        Estilo.agregar(formulario, Estilo.titulo("Registrarse"));
+        Estilo.espacio(formulario, 18);
+        btnCliente = new JButton("<html>Publicar Un Proyecto<br>"
+                + "<small>Contrata freelancers o lanza<br>un proyecto.</small></html>");
+        btnFreelancer = new JButton("<html>Postularme<br>"
+                + "<small>Ofrece tus servicios y trabaja<br>en proyectos.</small></html>");
+        btnCliente.setFocusPainted(false);
+        btnFreelancer.setFocusPainted(false);
+        btnCliente.setBorder(Estilo.BORDE);
+        btnFreelancer.setBorder(Estilo.BORDE);
+        JPanel tipos = new JPanel(new GridLayout(1, 2, 10, 0));
+        tipos.add(btnCliente);
+        tipos.add(btnFreelancer);
+        tipos.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70));
+        tipos.setPreferredSize(new Dimension(450, 70));
+        Estilo.agregar(formulario, tipos);
+        btnCliente.addActionListener(e -> cambiarTipo(false));
+        btnFreelancer.addActionListener(e -> cambiarTipo(true));
+        Estilo.espacio(formulario, 18);
+
+        txtNombre = new JTextField();
+        txtUsuario = new JTextField();
+        JPanel nombres = new JPanel(new GridLayout(1, 2, 14, 0));
+        nombres.add(Estilo.campo("Nombres", txtNombre));
+        nombres.add(Estilo.campo("Nombre de usuario", txtUsuario));
+        nombres.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
+        Estilo.agregar(formulario, nombres);
+        Estilo.espacio(formulario, 10);
+        txtApellidoPaterno = new JTextField();
+        txtApellidoMaterno = new JTextField();
+        JPanel apellidos = new JPanel(new GridLayout(1, 2, 14, 0));
+        apellidos.add(Estilo.campo("Apellido paterno", txtApellidoPaterno));
+        apellidos.add(Estilo.campo("Apellido materno", txtApellidoMaterno));
+        apellidos.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
+        Estilo.agregar(formulario, apellidos);
+        txtTelefono = new JTextField();
+        Estilo.espacio(formulario, 10);
+        Estilo.agregar(formulario, Estilo.campo("Teléfono", txtTelefono));
+        txtCorreo = new JTextField();
+        txtContrasena = new JPasswordField();
+        txtConfirmar = new JPasswordField();
+        Estilo.espacio(formulario, 10);
+        Estilo.agregar(formulario, Estilo.campo("Correo electrónico", txtCorreo));
+        Estilo.espacio(formulario, 10);
+        Estilo.agregar(formulario, Estilo.campo("Contraseña", txtContrasena));
+        Estilo.espacio(formulario, 10);
+        Estilo.agregar(formulario, Estilo.campo("Confirma contraseña", txtConfirmar));
+
+        panelFreelancer = Estilo.vertical(Estilo.FONDO);
+        Estilo.espacio(panelFreelancer, 14);
+        cmbHabilidades = new JComboBox<>(Estilo.CATEGORIAS);
+        cmbHabilidades.setSelectedItem("Diseño Digital");
+        cmbHabilidades.setEnabled(false);
+        cmbHabilidades.setToolTipText("Pendiente: el modelo de Usuario todavía no incluye habilidades.");
+        Estilo.agregar(panelFreelancer, Estilo.campo("Habilidades", cmbHabilidades));
+        Estilo.espacio(panelFreelancer, 14);
+        Estilo.agregar(panelFreelancer, new JLabel("Validación"));
+        JRadioButton si = new JRadioButton("Sí");
+        JRadioButton no = new JRadioButton("No", true);
+        ButtonGroup cedula = new ButtonGroup();
+        cedula.add(si);
+        cedula.add(no);
+        Estilo.agregar(panelFreelancer, Estilo.fila(new JLabel("¿Tienes cédula?"), si, no));
+        txtCedula = new JTextField();
+        txtCedula.setEnabled(false);
+        si.addActionListener(e -> txtCedula.setEnabled(true));
+        no.addActionListener(e -> txtCedula.setEnabled(false));
+        Estilo.agregar(panelFreelancer, Estilo.campo("Número de cédula profesional", txtCedula));
+        Estilo.agregar(formulario, panelFreelancer);
+        Estilo.espacio(formulario, 22);
+
+        JButton registrar = Estilo.boton("Registrarse", Estilo.AZUL, Color.WHITE);
+        registrar.addActionListener(e -> registrarUsuario());
+        JButton cancelar = Estilo.boton("Cancelar", Estilo.GRIS, Color.WHITE);
+        cancelar.addActionListener(e -> Estilo.abrir(this, new FrmInicioSesion()));
+        Estilo.agregar(formulario, Estilo.fila(registrar, cancelar));
+        Estilo.espacio(formulario, 12);
+        JTextArea nota = Estilo.texto("*Al seleccionar un método de pago, se agregará\n"
+                + "el método de pago desde un sistema externo.", Estilo.FONDO);
+        nota.setForeground(new Color(120, 110, 110));
+        nota.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        Estilo.agregar(formulario, nota);
+        add(Estilo.scroll(formulario));
+    }
+
+    private void cambiarTipo(boolean freelancer) {
+        esFreelancer = freelancer;
+        btnCliente.setBackground(freelancer ? Estilo.FONDO : Estilo.MORADO);
+        btnCliente.setForeground(freelancer ? Color.BLACK : Color.WHITE);
+        btnFreelancer.setBackground(freelancer ? new Color(255, 112, 20) : Estilo.FONDO);
+        btnFreelancer.setForeground(freelancer ? Color.WHITE : Color.BLACK);
+        panelFreelancer.setVisible(freelancer);
+        setMinimumSize(Estilo.tamanoVisible(580, 600));
+        setSize(Estilo.tamanoVisible(620, freelancer ? 920 : 770));
+        setLocationRelativeTo(null);
+        revalidate();
+        repaint();
+    }
+
+    private void registrarUsuario() {
+        char[] clave = txtContrasena.getPassword();
+        char[] confirmacion = txtConfirmar.getPassword();
+        try {
+            if (!java.util.Arrays.equals(clave, confirmacion)) {
+                throw new IllegalArgumentException("Las contraseñas no coinciden.");
+            }
+            Usuario usuario = new Usuario();
+            usuario.setNombres(txtNombre.getText().trim());
+            usuario.setApellidoPaterno(txtApellidoPaterno.getText().trim());
+            usuario.setApellidoMaterno(txtApellidoMaterno.getText().trim());
+            usuario.setNombreUsuario(txtUsuario.getText().trim());
+            usuario.setTelefono(txtTelefono.getText().trim());
+            usuario.setCorreo(txtCorreo.getText().trim());
+            usuario.setContrasenia(new String(clave));
+            boolean consultar = esFreelancer && txtCedula.isEnabled();
+            if (consultar) {
+                String numero = txtCedula.getText().trim();
+                if (!numero.matches("[0-9]+")) throw new IllegalArgumentException("Escribe tu número de cédula.");
+                usuario.setNumeroCedulaProfesional(numero);
+            }
+            Estilo.ejecutar(this, () -> {
+                UsuarioServicio servicio = consultar
+                        ? UsuarioServicio.conValidador(new ApiMarketValidadorCedula()) : new UsuarioServicio();
+                return servicio.registrarUsuario(usuario);
+            }, registrado -> {
+                if (registrado.getEstadoVerificacion() == EstadoVerificacion.RECHAZADO) {
+                    JOptionPane.showMessageDialog(this,
+                            "Cuenta creada. La cédula no se encontró. Puedes volver a solicitar la verificación desde Mi Perfil.");
+                }
+                Estilo.abrir(this, new FrmMisProyectos(registrado));
+            });
+        } catch (IllegalArgumentException e) {
+            Estilo.mostrarError(this, e);
+        } finally {
+            java.util.Arrays.fill(clave, '\0');
+            java.util.Arrays.fill(confirmacion, '\0');
+        }
+    }
+}

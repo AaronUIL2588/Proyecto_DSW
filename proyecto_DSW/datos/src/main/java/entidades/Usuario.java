@@ -74,6 +74,9 @@ public class Usuario implements Serializable {
     @OneToMany(mappedBy = "usuario")
     private List<Proyecto> proyecto = new ArrayList<>();
 
+    @Column(name = "descripcion", length = 1000)
+    private String descripcion;
+
     public Usuario() {
     }
 
@@ -179,5 +182,12 @@ public class Usuario implements Serializable {
 
     public void setProyecto(List<Proyecto> proyecto) {
         this.proyecto = proyecto;
+    }
+    public String getDescripcion() {
+        return descripcion;
+    }
+
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
     }
 }

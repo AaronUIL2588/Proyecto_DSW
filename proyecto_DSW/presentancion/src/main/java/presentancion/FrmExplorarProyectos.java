@@ -1,217 +1,100 @@
-
-
 package presentancion;
-import entidades.Proyecto;
+
+import entidades.Usuario;
 import servicios.ProyectoServicio;
-import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-import java.util.ArrayList;
+
+import entidades.Proyecto;
+import java.awt.*;
 import java.util.List;
+import java.util.Locale;
 import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
-/**
- *
- * @author rober
- */
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+
+/** Proyectos activos de otros usuarios, con búsqueda y categoría. */
 public class FrmExplorarProyectos extends JFrame {
+    private final Usuario usuario;
+    private final JTextField txtBuscar = new JTextField();
+    private final JComboBox<String> cmbCategoria = new JComboBox<>();
+    private final JPanel tarjetas = new JPanel(new GridLayout(0, 2, 24, 28));
+    private final JLabel estado = new JLabel("Consultando proyectos...");
+    private List<Proyecto> proyectos = List.of();
 
-     private final ProyectoServicio servicio;
-
-    private JComboBox<String> cmbCategoria;
-    private JTable tablaProyectos;
-    private DefaultTableModel modeloTabla;
-    private List<Proyecto> proyectosMostrados;
-
-    private final String[] categorias = {
-        "Todas",
-        "Mantenimiento",
-        "Diseño Digital",
-        "Limpieza",
-        "Marketing/Publicidad",
-        "Contenido Multimedia",
-        "Educación",
-        "Eventos",
-        "Cuidado",
-        "Desarrollo de software",
-        "Transporte y logística"
-    };
-
-    public FrmExplorarProyectos() {
-
-        servicio = new ProyectoServicio();
-        proyectosMostrados = new ArrayList<>();
-
-        setTitle("Explorar proyectos");
-        setSize(850, 500);
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-
-        iniciarComponentes();
-        cargarProyectos();
-    }
-
-    private void iniciarComponentes() {
-
-        setLayout(new BorderLayout(10, 10));
-
-        // Panel superior
-        JPanel panelSuperior = new JPanel(new FlowLayout(FlowLayout.LEFT));
-
-        JLabel lblTitulo = new JLabel("Proyectos disponibles:");
-        cmbCategoria = new JComboBox<>(categorias);
-
-        JButton btnFiltrar = new JButton("Filtrar");
-        JButton btnActualizar = new JButton("Actualizar");
-        JButton btnDetalles = new JButton("Ver detalles");
-
-        panelSuperior.add(lblTitulo);
-        panelSuperior.add(cmbCategoria);
-        panelSuperior.add(btnFiltrar);
-        panelSuperior.add(btnActualizar);
-        panelSuperior.add(btnDetalles);
-
-        add(panelSuperior, BorderLayout.NORTH);
-
-        // Tabla de proyectos
-        modeloTabla = new DefaultTableModel(
-            new Object[]{"ID", "Título", "Categoría",
-                "Freelancers", "Fecha de creación"}, 0
-        ) {
-            @Override
-            public boolean isCellEditable(int fila, int columna) {
-                return false;
-            }
-        };
-
-        tablaProyectos = new JTable(modeloTabla);
-        tablaProyectos.setSelectionMode(
-            ListSelectionModel.SINGLE_SELECTION
-        );
-
-        JScrollPane scroll = new JScrollPane(tablaProyectos);
-        add(scroll, BorderLayout.CENTER);
-
-        // Eventos
-        btnFiltrar.addActionListener(e -> filtrarProyectos());
-
-        btnActualizar.addActionListener(e -> cargarProyectos());
-
-        btnDetalles.addActionListener(e -> mostrarDetalles());
-
-        // Consultar los detalles con doble clic
-        tablaProyectos.addMouseListener(new java.awt.event.MouseAdapter() {
-            @Override
-            public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (e.getClickCount() == 2) {
-                    mostrarDetalles();
-                }
-            }
+    public FrmExplorarProyectos(Usuario usuario) {
+        this.usuario = usuario;
+        Estilo.ventana(this, "Explorar proyectos", 880, 740);
+        add(Estilo.navegacion(this, usuario, "Explorar"), BorderLayout.NORTH);
+        JPanel contenido = new JPanel(new BorderLayout(0, 24));
+        Estilo.margen(contenido, 28);
+        JPanel busqueda = new JPanel(new BorderLayout(10, 8));
+        busqueda.setBackground(Color.WHITE);
+        Estilo.margen(busqueda, 12);
+        busqueda.add(Estilo.campo("Buscar proyectos", txtBuscar));
+        cmbCategoria.addItem("Todas las categorías");
+        for (String categoria : Estilo.CATEGORIAS) cmbCategoria.addItem(categoria);
+        JButton actualizar = Estilo.boton("Actualizar");
+        actualizar.addActionListener(e -> cargar());
+        busqueda.add(Estilo.fila(cmbCategoria, actualizar), BorderLayout.EAST);
+        contenido.add(busqueda, BorderLayout.NORTH);
+        JPanel resultados = new JPanel(new BorderLayout(0, 12));
+        resultados.add(estado, BorderLayout.NORTH);
+        JPanel lista = new JPanel(new BorderLayout());
+        lista.add(tarjetas, BorderLayout.NORTH);
+        resultados.add(Estilo.scroll(lista));
+        contenido.add(resultados);
+        add(contenido);
+        cmbCategoria.addActionListener(e -> filtrar());
+        txtBuscar.getDocument().addDocumentListener(new DocumentListener() {
+            public void insertUpdate(DocumentEvent e) { filtrar(); }
+            public void removeUpdate(DocumentEvent e) { filtrar(); }
+            public void changedUpdate(DocumentEvent e) { filtrar(); }
         });
+        cargar();
     }
 
-    private void cargarProyectos() {
-
-        try {
-            List<Proyecto> proyectos =
-                    servicio.listarProyectosActivos();
-
-            mostrarEnTabla(proyectos);
-
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(
-                this,
-                "Error al cargar los proyectos: " + e.getMessage(),
-                "Error",
-                JOptionPane.ERROR_MESSAGE
-            );
-        }
+    private void cargar() {
+        proyectos = List.of();
+        tarjetas.removeAll();
+        estado.setText("Consultando proyectos...");
+        tarjetas.revalidate();
+        tarjetas.repaint();
+        Estilo.ejecutar(this, () -> new ProyectoServicio().listarProyectosActivos().stream()
+                        .filter(p -> !usuario.getId().equals(p.getUsuario().getId())).toList(),
+                lista -> { proyectos = lista; filtrar(); });
     }
 
-    private void filtrarProyectos() {
-
-        String categoria =
-                cmbCategoria.getSelectedItem().toString();
-
-        try {
-
-            if (categoria.equals("Todas")) {
-                cargarProyectos();
-            } else {
-                List<Proyecto> proyectos =
-                        servicio.listarPorCategoria(categoria);
-
-                mostrarEnTabla(proyectos);
-            }
-
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(
-                this,
-                "Error al filtrar proyectos: " + e.getMessage(),
-                "Error",
-                JOptionPane.ERROR_MESSAGE
-            );
+    private void filtrar() {
+        tarjetas.removeAll();
+        String texto = txtBuscar.getText().trim().toLowerCase(Locale.ROOT);
+        for (Proyecto p : proyectos) {
+            if (cmbCategoria.getSelectedIndex() > 0 && !p.getCategoria().equals(cmbCategoria.getSelectedItem())) continue;
+            if (!(p.getTitulo() + " " + p.getDescripcion()).toLowerCase(Locale.ROOT).contains(texto)) continue;
+            tarjetas.add(tarjeta(p));
         }
+        int cantidad = tarjetas.getComponentCount();
+        estado.setText(cantidad == 0 ? "No hay proyectos que coincidan con la búsqueda." : cantidad + " proyectos disponibles");
+        if (cantidad % 2 != 0) tarjetas.add(new JPanel());
+        tarjetas.revalidate();
+        tarjetas.repaint();
     }
 
-    private void mostrarEnTabla(List<Proyecto> proyectos) {
-
-        modeloTabla.setRowCount(0);
-
-        proyectosMostrados = new ArrayList<>(proyectos);
-
-        for (Proyecto proyecto : proyectos) {
-
-            modeloTabla.addRow(new Object[]{
-                proyecto.getId(),
-                proyecto.getTitulo(),
-                proyecto.getCategoria(),
-                proyecto.getCantidadFreelancer(),
-                proyecto.getFechaCreacion()
-            });
-        }
-    }
-
-    private void mostrarDetalles() {
-
-        int fila = tablaProyectos.getSelectedRow();
-
-        if (fila == -1) {
-            JOptionPane.showMessageDialog(
-                this,
-                "Selecciona un proyecto primero."
-            );
-            return;
-        }
-
-        Long id = Long.valueOf(
-            modeloTabla.getValueAt(fila, 0).toString()
-        );
-
-        try {
-            Proyecto proyecto = servicio.obtenerProyecto(id);
-
-            String detalles =
-                    "Título: " + proyecto.getTitulo()
-                    + "\n\nCategoría: " + proyecto.getCategoria()
-                    + "\n\nDescripción:\n" + proyecto.getDescripcion()
-                    + "\n\nFreelancers necesarios: "
-                    + proyecto.getCantidadFreelancer()
-                    + "\n\nContacto: " + proyecto.getContacto()
-                    + "\n\nFecha de publicación: "
-                    + proyecto.getFechaCreacion();
-
-            JOptionPane.showMessageDialog(
-                this,
-                detalles,
-                "Detalles del proyecto",
-                JOptionPane.INFORMATION_MESSAGE
-            );
-
-        } catch (Exception e) {
-            JOptionPane.showMessageDialog(
-                this,
-                "No se pudieron consultar los detalles: " + e.getMessage()
-            );
-        }
+    private JPanel tarjeta(Proyecto p) {
+        JPanel tarjeta = new JPanel(new BorderLayout(0, 12));
+        tarjeta.setBackground(Color.WHITE);
+        tarjeta.setBorder(BorderFactory.createCompoundBorder(Estilo.BORDE,
+                BorderFactory.createEmptyBorder(14, 14, 14, 14)));
+        JPanel datos = Estilo.vertical(Color.WHITE);
+        Estilo.agregar(datos, new JLabel(p.getCategoria()));
+        Estilo.espacio(datos, 12);
+        Estilo.agregar(datos, new JLabel(p.getTitulo()));
+        tarjeta.add(datos, BorderLayout.NORTH);
+        JTextArea descripcion = Estilo.texto(p.getDescripcion(), Color.WHITE);
+        descripcion.setRows(4);
+        tarjeta.add(Estilo.scroll(descripcion));
+        JButton detalle = Estilo.boton("Ver proyecto", Estilo.VERDE, Color.WHITE);
+        detalle.addActionListener(e -> Estilo.abrir(this, new FrmDetalleProyecto(usuario, p.getId())));
+        tarjeta.add(detalle, BorderLayout.SOUTH);
+        tarjeta.setPreferredSize(new Dimension(330, 230));
+        return tarjeta;
     }
 }

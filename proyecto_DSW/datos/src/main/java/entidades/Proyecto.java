@@ -4,6 +4,7 @@ package entidades;
 import convertidores.EstadoProyectoConvertidor;
 import enumeradores.EstadoProyecto;
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -73,6 +74,9 @@ public class Proyecto implements Serializable {
 
     @OneToMany(mappedBy = "proyecto")
     private List<Aportacion> listaAportaciones = new ArrayList<>();
+
+    @Column(name = "monto_requerido", precision = 12, scale = 2)
+    private BigDecimal montoRequerido;
 
     public Proyecto() {
     }
@@ -171,5 +175,12 @@ public class Proyecto implements Serializable {
 
     public void setListaAportaciones(List<Aportacion> listaAportaciones) {
         this.listaAportaciones = listaAportaciones;
+    }
+    public BigDecimal getMontoRequerido() {
+        return montoRequerido;
+    }
+
+    public void setMontoRequerido(BigDecimal montoRequerido) {
+        this.montoRequerido = montoRequerido;
     }
 }

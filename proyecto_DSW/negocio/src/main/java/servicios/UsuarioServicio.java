@@ -1,5 +1,3 @@
-     
-
 package servicios;
 
 import entidades.Usuario;
@@ -7,8 +5,7 @@ import enumeradores.EstadoVerificacion;
 import interfaces.IUsuarioRepositorio;
 import repositorios.UsuarioRepositorio;
 import interfaces.IUsuarioServicio;
-import java.util.logging.Level;
-import java.util.logging.Logger;
+import interfaces.ValidadorCedula;
 
 /**
  * Reglas de negocio de los usuarios: registro, inicio de sesión, perfil y
@@ -28,6 +25,10 @@ public class UsuarioServicio implements IUsuarioServicio {
         this(new UsuarioRepositorio(), null);
     }
 
+    public static UsuarioServicio conValidador(ValidadorCedula validador) {
+        return new UsuarioServicio(new UsuarioRepositorio(), new CedulaProfesionalServicio(validador));
+    }
+
     public UsuarioServicio(IUsuarioRepositorio usuarioRepositorio) {
         this(usuarioRepositorio, null);
     }
@@ -45,6 +46,13 @@ public class UsuarioServicio implements IUsuarioServicio {
         validarDatos(usuario);
         if (usuarioRepositorio.buscarPorCorreo(usuario.getCorreo()) != null) {
             throw new NegocioException("Ya existe un usuario con ese correo");
+        }
+        String numero = usuario.getNumeroCedulaProfesional();
+        if (numero != null && !numero.isBlank()) {
+            verificarUsuario(usuario, numero);
+        } else {
+            usuario.setNumeroCedulaProfesional(null);
+            usuario.setEstadoVerificacion(null);
         }
         usuarioRepositorio.guardar(usuario);
         return usuario;
@@ -86,43 +94,43 @@ public class UsuarioServicio implements IUsuarioServicio {
     }
 
     /**
-     * Revisa que el número de cédula tenga el formato correcto (7 u 8 dígitos).
-     * Aquí es donde después se conectaría la consulta al sistema externo de la
-     * Dirección General de Profesiones.
+     * Consulta la cédula. Un fallo técnico se puede reintentar.
      */
     public boolean verificarCedula(String numero) {
         if (numero == null || !numero.matches("\\d+")) {
-            return false;
+            throw new IllegalArgumentException(
+                "El número de cédula debe contener solamente dígitos."
+            );
         }
 
         if (cedulaServicio == null) {
             throw new IllegalStateException(
-                    "No se ha configurado el servicio de validación de cédulas."
+                "No se ha configurado el servicio de validación de cédulas."
             );
         }
 
         try {
             return cedulaServicio.validarCedula(numero);
+        } catch (IllegalArgumentException ex) {
+            throw ex;
         } catch (Exception ex) {
-            System.err.println("Error al validar la cedula: "+ ex.getMessage());;
+            if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
+            throw new IllegalStateException("No se pudo consultar la cédula. Intenta de nuevo más tarde.", ex);
         }
-        
-        return false;
     }
 
-    /**
-     * El usuario pide ser freelancer. Si la cédula es válida se guarda y el
-     * usuario queda VERIFICADO; si no, no se guarda nada y regresa false.
-     */
     public boolean solicitarVerificacionFreelancer(Long idUsuario, String numeroCedula) {
         Usuario usuario = obtenerPerfil(idUsuario);
-        if (!verificarCedula(numeroCedula)) {
-            return false;
-        }
-        usuario.setNumeroCedulaProfesional(numeroCedula);
-        usuario.setEstadoVerificacion(EstadoVerificacion.VERIFICADO);
+        boolean existe = verificarUsuario(usuario, numeroCedula);
         usuarioRepositorio.actualizar(usuario);
-        return true;
+        return existe;
+    }
+
+    private boolean verificarUsuario(Usuario usuario, String numero) {
+        boolean existe = verificarCedula(numero);
+        usuario.setNumeroCedulaProfesional(numero);
+        usuario.setEstadoVerificacion(existe ? EstadoVerificacion.VERIFICADO : EstadoVerificacion.RECHAZADO);
+        return existe;
     }
 
     private void validarDatos(Usuario usuario) {
@@ -138,7 +146,4 @@ public class UsuarioServicio implements IUsuarioServicio {
             throw new NegocioException("El correo no es válido");
         }
     }
-
-    
 }
-
