@@ -71,9 +71,8 @@ public class PostulacionServicio implements IPostulacionServicio {
         if (proyecto.getEstado() != EstadoProyecto.ACTIVO) {
             throw new NegocioException("Solo se puede postular a proyectos activos");
         }
-        if (proyecto.getUsuario().getId().equals(usuario.getId())) {
-            throw new NegocioException("No puedes postularte a tu propio proyecto");
-        }
+        Validaciones.exigirProyectoAjeno(proyecto, usuario.getId(), "No puedes postularte a tu propio proyecto");
+        
         if (postulacionRepositorio.existePostulacion(usuario.getId(), proyecto.getId())) {
             throw new NegocioException("Ya te postulaste a este proyecto");
         }

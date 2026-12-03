@@ -6,6 +6,11 @@ import interfaces.IUsuarioRepositorio;
 import repositorios.UsuarioRepositorio;
 import interfaces.IUsuarioServicio;
 import interfaces.ValidadorCedula;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+
 
 /**
  * Reglas de negocio de los usuarios: registro, inicio de sesión, perfil y
@@ -70,6 +75,16 @@ public class UsuarioServicio implements IUsuarioServicio {
         }
         return usuario;
     }
+    
+    private String cifrar(String contrasenia) {
+    try {
+        MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
+        byte[] hash = sha256.digest(contrasenia.getBytes(StandardCharsets.UTF_8));
+        return HexFormat.of().formatHex(hash);
+    } catch (NoSuchAlgorithmException e) {
+        throw new IllegalStateException("SHA-256 no está disponible", e);
+    }
+}
 
     public Usuario obtenerPerfil(Long idUsuario) {
         Validaciones.exigirNoNulo(idUsuario, "El id del usuario");

@@ -11,8 +11,6 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.math.BigDecimal;
 import java.net.URI;
-import java.text.NumberFormat;
-import java.util.Locale;
 import javax.swing.*;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -56,6 +54,13 @@ public class FrmRealizarAportacion extends JFrame {
     private final JButton reabrir = Estilo.boton(
             "Abrir enlace de pago");
 
+    /** 
+     * Pao iniciado que falta verificar. Solo vive en memoria: si se cierra la pantalla
+     * antes de "Verificar pago", la referencia se pierde y la aportaci+on no se registra
+     * auque Mercado Pago la haya aprobado.
+     * Limitacioón conocida: no usamos webhook (mercado Pago avisando a nuestro servidor)
+     * , por eso volver() advierte antes de salir.
+     */
     private SolicitudPagoDTO pagoEnCurso;
     private double montoPago;
 
@@ -143,7 +148,7 @@ public class FrmRealizarAportacion extends JFrame {
         lblRecaudado.setForeground(Estilo.VERDE);
         if (disponible) {
             lblRecaudado.setText(
-                    moneda(recaudado) + " recaudados");
+                    Estilo.moneda(recaudado) + " recaudados");
         } else {
             lblRecaudado.setText(
                     "Este proyecto ya no está activo.");
@@ -159,7 +164,7 @@ public class FrmRealizarAportacion extends JFrame {
         Estilo.espacio(formulario, 12);
         sugeridos.setOpaque(false);
         for (int valor : new int[]{100000, 50000, 25000, 5000}) {
-            JButton boton = Estilo.boton(moneda(valor));
+            JButton boton = Estilo.boton(Estilo.moneda(valor));
             boton.setBorder(BorderFactory.createCompoundBorder(
                     Estilo.BORDE,
                     BorderFactory.createEmptyBorder(8, 4, 8, 4)));
@@ -250,16 +255,6 @@ public class FrmRealizarAportacion extends JFrame {
         actualizarDesglose();
     }
 
-    /**
-     * Formatea un importe para mostrarlo en pesos mexicanos.
-     *
-     * @param monto Importe que se desea mostrar.
-     * @return Texto con formato de moneda de México.
-     */
-    static String moneda(double monto) {
-        return NumberFormat.getCurrencyInstance(
-                Locale.forLanguageTag("es-MX")).format(monto);
-    }
 
     /**
      * Lee el importe escrito sin separadores de miles y con un máximo de dos decimales.
@@ -288,9 +283,9 @@ public class FrmRealizarAportacion extends JFrame {
         if (monto > 0) {
             double comision = servicio.calcularComision(monto);
             double total = monto + comision;
-            lblAporte.setText(moneda(monto));
-            lblComision.setText(moneda(comision));
-            lblTotal.setText(moneda(total));
+            lblAporte.setText(Estilo.moneda(monto));
+            lblComision.setText(Estilo.moneda(comision));
+            lblTotal.setText(Estilo.moneda(total));
             txtMonto.setToolTipText(
                     "Monto positivo, hasta dos decimales "
                     + "y máximo 9999999999.99.");
@@ -317,7 +312,7 @@ public class FrmRealizarAportacion extends JFrame {
         double total = monto + comision;
         int opcion = JOptionPane.showConfirmDialog(
                 this,
-                "Total a pagar: " + moneda(total)
+                "Total a pagar: " + Estilo.moneda(total)
                 + " MXN\nSe abrirá Mercado Pago. ¿Deseas continuar?",
                 "Confirmar aportación",
                 JOptionPane.YES_NO_OPTION);

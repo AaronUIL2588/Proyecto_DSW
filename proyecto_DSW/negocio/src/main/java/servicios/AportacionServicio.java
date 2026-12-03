@@ -159,9 +159,7 @@ public class AportacionServicio implements IAportacionServicio {
         if (proyecto.getEstado() != EstadoProyecto.ACTIVO) {
             throw new NegocioException("Solo se puede aportar a proyectos activos");
         }
-        if (proyecto.getUsuario().getId().equals(idUsuario)) {
-            throw new NegocioException("No puedes aportar a tu propio Proyecto");
-        }
+        Validaciones.exigirProyectoAjeno(proyecto, idUsuario, "No puedes aportar a tu propio proyecto");
         return new AportacionBuilder()
                 .monto(monto)
                 .comisionPlataforma(calcularComision(monto))
@@ -169,13 +167,22 @@ public class AportacionServicio implements IAportacionServicio {
                 .proyecto(proyecto)
                 .build();
     }
-
+    /**
+     * Paso 1 del pago: valida la aportación y crea el cobro en el sistema de pagos.
+     * aparte, el aportante paga monto + comisión. Ejemplo: aporta $100, paga
+     * $105; el proyecto recibe los $100 completos y la plataforma los $5
+     * @param idUusario
+     * @param idProyecto
+     * @param monto
+     * @return 
+     */
     @Override
     public SolicitudPagoDTO iniciarPago(Long idUusario, Long idProyecto, double monto) {
         Aportacion aportacion = prepararAportacion(idUusario, idProyecto, monto);
 
         String referencia = "AP-" + idUusario + "-" + idProyecto + "-" + System.currentTimeMillis();
         String descripcion = "Aportación al proyecto: " + aportacion.getProyecto().getTitulo();
+        // Se cobra el monto más la comisión (ver la regla en el javadoc)
         double total = aportacion.getMonto() + aportacion.getComisionPlataforma();
 
         try {

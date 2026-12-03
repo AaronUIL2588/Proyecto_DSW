@@ -6,9 +6,6 @@ import servicios.PostulacionServicio;
 import java.util.List;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.text.NumberFormat;
-import java.util.Locale;
-
 import entidades.*;
 import enumeradores.*;
 import java.awt.*;
@@ -281,15 +278,14 @@ public class FrmDetalleProyecto extends JFrame {
      */
     private JPanel financiamiento(BigDecimal meta, double recaudado) {
         JPanel panel = caja("Financiamiento");
-        NumberFormat moneda = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-MX"));
-        JLabel total = new JLabel(moneda.format(recaudado) + " recaudados");
+        JLabel total = new JLabel(Estilo.moneda(recaudado) + " recaudados");
         total.setForeground(Estilo.VERDE);
         Estilo.agregar(panel, total);
         if (meta == null || meta.signum() <= 0) {
             Estilo.agregar(panel, new JLabel("Monto requerido no disponible"));
             return panel;
         }
-        Estilo.agregar(panel, new JLabel("de " + moneda.format(meta) + " requeridos (MXN)"));
+        Estilo.agregar(panel, new JLabel("de " + Estilo.moneda(meta.doubleValue()) + " requeridos (MXN)"));
         BigDecimal porcentaje = BigDecimal.valueOf(recaudado).multiply(BigDecimal.valueOf(100))
                 .divide(meta, 0, RoundingMode.DOWN);
         JProgressBar avance = new JProgressBar(0, 100);

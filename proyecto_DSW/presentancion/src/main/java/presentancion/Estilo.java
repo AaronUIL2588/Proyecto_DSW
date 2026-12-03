@@ -1,5 +1,6 @@
 package presentancion;
-
+import java.text.NumberFormat;
+import java.util.Locale;
 import entidades.Usuario;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
@@ -327,7 +328,13 @@ final class Estilo {
 
         return scroll;
     }
-
+    /**
+     * Formatea un importe en pesos Mexicanos. Todas las pantallas lo usan
+     * para que el dinero se vea igual en todo el programa.
+     */
+    static String moneda(double monto){
+        return NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-MX")).format(monto);
+    }
     /**
      * Forma el nombre que se muestra en las pantallas de usuario.
      *

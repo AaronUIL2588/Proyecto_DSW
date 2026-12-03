@@ -23,14 +23,16 @@ public class ApiMarketValidadorCedula implements ValidadorCedula {
                 "El número de cédula debe contener solamente dígitos."
             );
         }
-
-        if (numero.length() > 7) {
+        // Las cédulas de la SEP tiene 7 digitos (antiguas) u 8 digitos (nuevas)
+        if (numero.length() > 8) {
             throw new IllegalArgumentException(
-                "El número de cédula no debe superar los siete dígitos."
+                "El número de cédula debe tener máximo ocho dígitos."
             );
         }
-
-        String cedulaNormalizada = "0".repeat(7 - numero.length()) + numero;
+        //Las de menos de 7 dígitos se completan con ceros a la izquirda,
+        // que es como las regresa la API
+        String cedulaNormalizada = numero.length() < 7 
+                ? "0".repeat(7 - numero.length()) + numero : numero;
 
         RespuestaCedulaDTO respuesta =
                 api.consultarCedula(cedulaNormalizada);
