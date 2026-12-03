@@ -54,13 +54,13 @@ public class FrmRealizarAportacion extends JFrame {
     private final JButton reabrir = Estilo.boton(
             "Abrir enlace de pago");
 
-    /** 
-     * Pao iniciado que falta verificar. Solo vive en memoria: si se cierra la pantalla
-     * antes de "Verificar pago", la referencia se pierde y la aportaci+on no se registra
-     * auque Mercado Pago la haya aprobado.
-     * Limitacioón conocida: no usamos webhook (mercado Pago avisando a nuestro servidor)
-     * , por eso volver() advierte antes de salir.
-     */
+   /**
+ * Pago iniciado que falta verificar. Solo vive en memoria: si se cierra la pantalla
+ * antes de "Verificar pago", la referencia se pierde y la aportación no se registra
+ * aunque Mercado Pago la haya aprobado.
+ * Limitación conocida: no usamos webhook (Mercado Pago avisando a nuestro servidor),
+ * por eso volver() advierte antes de salir.
+ */
     private SolicitudPagoDTO pagoEnCurso;
     private double montoPago;
 

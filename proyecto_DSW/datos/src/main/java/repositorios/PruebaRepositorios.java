@@ -34,18 +34,19 @@ public class PruebaRepositorios {
         HitoRepositorio hitos = new HitoRepositorio();
         PostulacionRepositorio postulaciones = new PostulacionRepositorio();
         AportacionRepositorio aportaciones = new AportacionRepositorio();
-
+        
+        String contrasenia1234 = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
         try {
             // 1. Guardar usuarios (en Usuario la cédula y la verificación son obligatorias por ahora)
             Usuario dueno = new UsuarioBuilder()
                     .nombres("Ana").apellidoPaterno("Perez").apellidoMaterno("Lopez")
-                    .nombreUsuario("ana").correo("ana@correo.com").contrasenia("1234")
+                    .nombreUsuario("ana").correo("ana@correo.com").contrasenia(contrasenia1234)
                     .telefono("6441234567").numeroCedulaProfesional("SIN CEDULA")
                     .estadoVerificacion(EstadoVerificacion.PENDIENTE)
                     .build();
             Usuario freelancer = new UsuarioBuilder()
                     .nombres("Beto").apellidoPaterno("Ruiz").apellidoMaterno("Soto")
-                    .nombreUsuario("beto").correo("beto@correo.com").contrasenia("1234")
+                    .nombreUsuario("beto").correo("beto@correo.com").contrasenia(contrasenia1234)
                     .telefono("6449876543").numeroCedulaProfesional("12345678")
                     .estadoVerificacion(EstadoVerificacion.VERIFICADO)
                     .build();

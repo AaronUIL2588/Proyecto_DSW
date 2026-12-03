@@ -169,12 +169,13 @@ public class AportacionServicio implements IAportacionServicio {
     }
     /**
      * Paso 1 del pago: valida la aportación y crea el cobro en el sistema de pagos.
-     * aparte, el aportante paga monto + comisión. Ejemplo: aporta $100, paga
-     * $105; el proyecto recibe los $100 completos y la plataforma los $5
-     * @param idUusario
-     * @param idProyecto
-     * @param monto
-     * @return 
+     * Regla de la comisión (acordada por el quipo): la comisión se cobra 
+     * aparte, el aportante paga monto + comisión. Ejemplo: aporta $100, paga 
+     * $105; el proyecto recibe ñps $100 completos y la plataforma los $5
+     * @param idUusario usuario que aporta
+     * @param idProyecto proyecto que recibe la aportación
+     * @param monto lo que recibe el proyecto (sin comisión)
+     * @return referencia del pago y link para pagar
      */
     @Override
     public SolicitudPagoDTO iniciarPago(Long idUusario, Long idProyecto, double monto) {

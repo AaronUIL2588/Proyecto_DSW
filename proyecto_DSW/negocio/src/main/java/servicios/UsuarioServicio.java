@@ -44,9 +44,11 @@ public class UsuarioServicio implements IUsuarioServicio {
     }
 
     /**
-     * Registra un usuario nuevo. Valida los datos y que el correo no esté en
-     * uso. Por ahora la contraseña se guarda tal cual (pendiente cifrarla).
+     * Registra un usuario nuevo. La contraseña se guarda cifrada con SHA-256
+     * @param usuario
+     * @return 
      */
+    @Override
     public Usuario registrarUsuario(Usuario usuario) {
         validarDatos(usuario);
         if (usuarioRepositorio.buscarPorCorreo(usuario.getCorreo()) != null) {
@@ -59,18 +61,23 @@ public class UsuarioServicio implements IUsuarioServicio {
             usuario.setNumeroCedulaProfesional(null);
             usuario.setEstadoVerificacion(null);
         }
+        usuario.setContrasenia(cifrar(usuario.getContrasenia()));
         usuarioRepositorio.guardar(usuario);
         return usuario;
     }
 
     /**
      * Regresa el usuario si el correo y la contraseña coinciden.
+     * @param correo
+     * @param contrasenia
+     * @return 
      */
+    @Override
     public Usuario iniciarSesion(String correo, String contrasenia) {
         Validaciones.exigirTexto(correo, "El correo");
         Validaciones.exigirTexto(contrasenia, "La contraseña");
         Usuario usuario = usuarioRepositorio.buscarPorCorreo(correo);
-        if (usuario == null || !usuario.getContrasenia().equals(contrasenia)) {
+        if (usuario == null || !usuario.getContrasenia().equals(cifrar(contrasenia))) {
             throw new NegocioException("Correo o contraseña incorrectos");
         }
         return usuario;
@@ -86,6 +93,7 @@ public class UsuarioServicio implements IUsuarioServicio {
     }
 }
 
+    @Override
     public Usuario obtenerPerfil(Long idUsuario) {
         Validaciones.exigirNoNulo(idUsuario, "El id del usuario");
         Usuario usuario = usuarioRepositorio.buscarPorId(idUsuario);
@@ -97,7 +105,9 @@ public class UsuarioServicio implements IUsuarioServicio {
 
     /**
      * Guarda los cambios del perfil. El correo no puede ser el de otro usuario.
+     * @param usuario
      */
+    @Override
     public void actualizarPerfil(Usuario usuario) {
         validarDatos(usuario);
         obtenerPerfil(usuario.getId());
@@ -110,7 +120,10 @@ public class UsuarioServicio implements IUsuarioServicio {
 
     /**
      * Consulta la cédula. Un fallo técnico se puede reintentar.
+     * @param numero
+     * @return 
      */
+    @Override
     public boolean verificarCedula(String numero) {
         if (numero == null || !numero.matches("\\d+")) {
             throw new IllegalArgumentException(
@@ -134,6 +147,7 @@ public class UsuarioServicio implements IUsuarioServicio {
         }
     }
 
+    @Override
     public boolean solicitarVerificacionFreelancer(Long idUsuario, String numeroCedula) {
         Usuario usuario = obtenerPerfil(idUsuario);
         boolean existe = verificarUsuario(usuario, numeroCedula);
