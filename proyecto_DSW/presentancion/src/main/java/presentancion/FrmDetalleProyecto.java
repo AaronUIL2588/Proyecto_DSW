@@ -85,58 +85,114 @@ public class FrmDetalleProyecto extends JFrame {
     private void mostrar(Detalle datos) {
         Proyecto proyecto = datos.proyecto();
         boolean propio = usuario.getId().equals(proyecto.getUsuario().getId());
-        BorderLayout layout = (BorderLayout) getContentPane().getLayout();
-        Component barraAnterior = layout.getLayoutComponent(BorderLayout.NORTH);
-        if (barraAnterior != null) remove(barraAnterior);
-        add(Estilo.navegacion(this, usuario, propio ? "Mis Proyectos" : "Explorar"), BorderLayout.NORTH);
+        
+        actualizarNavegacion(propio);
+        
         contenido.removeAll();
+        contenido.add(crearColumnaIzquierda(datos, propio), BorderLayout.CENTER);
+        contenido.add(crearColumnaDerecha(datos, propio), BorderLayout.EAST);
+        
+        contenido.revalidate();
+        contenido.repaint();
+    }
+    
+    /**
+     * Resalta la sección desde la que se consulta el proyecto.
+     *
+     * @param propio Indica si el proyecto pertenece al usuario autenticado.
+     */
+    private void actualizarNavegacion(boolean propio) {
+        Container panelPrincipal = getContentPane();
+        BorderLayout layout = (BorderLayout) panelPrincipal.getLayout();
+        Component barraAnterior = layout.getLayoutComponent(BorderLayout.NORTH);
+
+        if (barraAnterior != null) {
+            panelPrincipal.remove(barraAnterior);
+        }
+
+        String seccion = propio ? "Mis Proyectos" : "Explorar";
+        panelPrincipal.add(
+                Estilo.navegacion(this, usuario, seccion),
+                BorderLayout.NORTH);
+    }
+    
+    /**
+     * Muestra los datos del proyecto y las acciones disponibles para el
+     * usuario.
+     *
+     * @param datos Información consultada del proyecto.
+     * @param propio Indica si el usuario es el dueño.
+     * @return Panel izquierdo del detalle.
+     */
+    private JPanel crearColumnaIzquierda(Detalle datos, boolean propio) {
+        Proyecto proyecto = datos.proyecto();
         JPanel izquierda = Estilo.vertical(Estilo.FONDO);
+
         Estilo.agregar(izquierda, Estilo.titulo(proyecto.getTitulo()));
         Estilo.espacio(izquierda, 12);
+
         JTextArea descripcion = Estilo.texto(proyecto.getDescripcion(), Estilo.FONDO);
         descripcion.setRows(4);
         descripcion.setMaximumSize(new Dimension(Integer.MAX_VALUE, 100));
         Estilo.agregar(izquierda, descripcion);
+
         Estilo.agregar(izquierda, new JLabel("Categoría: " + proyecto.getCategoria()));
         Estilo.agregar(izquierda, new JLabel("Freelancers necesarios: " + proyecto.getCantidadFreelancer()));
+
         JTextArea contacto = Estilo.texto("Contacto: " + proyecto.getContacto(), Estilo.FONDO);
         contacto.setRows(2);
         contacto.setMaximumSize(new Dimension(Integer.MAX_VALUE, 45));
         Estilo.agregar(izquierda, contacto);
         Estilo.espacio(izquierda, 20);
+
         if (propio) {
-            long visibles = datos.postulaciones().stream()
-                    .filter(p -> p.getEstadoPostulacion() != EstadoPostulacion.RECHAZADA).count();
-            Estilo.agregar(izquierda, new JLabel("Postulaciones y freelancers seleccionados (" + visibles + ")"));
-            Estilo.espacio(izquierda, 10);
-            if (visibles == 0) Estilo.agregar(izquierda, new JLabel("Todavía no hay postulaciones."));
-            for (Postulacion postulacion : datos.postulaciones()) {
-                if (postulacion.getEstadoPostulacion() == EstadoPostulacion.RECHAZADA) continue;
-                Estilo.agregar(izquierda, tarjetaPostulacion(postulacion, proyecto.getEstado()));
-                Estilo.espacio(izquierda, 14);
-            }
+            agregarPostulaciones(izquierda, datos);
         } else if (proyecto.getEstado() == EstadoProyecto.ACTIVO) {
-            JButton apoyar = Estilo.boton("Apoyar", Estilo.VERDE, Color.WHITE);
-            apoyar.addActionListener(e -> abrirAccion(new FrmRealizarAportacion(usuario, proyecto, datos.total())));
-            Estilo.agregar(izquierda, apoyar);
-            if (usuario.getEstadoVerificacion() == EstadoVerificacion.VERIFICADO) {
-                JButton postular = Estilo.boton("Postularme");
-                postular.addActionListener(e -> abrirAccion(new FrmEnviarPostulacion(usuario, proyecto)));
-                Estilo.agregar(izquierda, postular);
-            }
+            agregarAccionesVisitante(izquierda, datos);
         }
+
         JButton volver = Estilo.boton("Volver");
-        volver.addActionListener(e -> Estilo.abrir(this, propio ? new FrmMisProyectos(usuario) : new FrmExplorarProyectos(usuario)));
+        volver.addActionListener(e -> Estilo.abrir(this, propio
+                ? new FrmMisProyectos(usuario)
+                : new FrmExplorarProyectos(usuario)));
         Estilo.agregar(izquierda, volver);
-        contenido.add(izquierda);
+
+        return izquierda;
+    }
+
+    /**
+     * Agrupa el estado del proyecto, el financiamiento y los hitos.
+     *
+     * @param datos Información consultada del proyecto.
+     * @param propio Indica si se muestran los controles del dueño.
+     * @return Panel derecho del detalle.
+     */
+    private JPanel crearColumnaDerecha(Detalle datos, boolean propio) {
+        Proyecto proyecto = datos.proyecto();
         JPanel derecha = Estilo.vertical(Estilo.FONDO);
         derecha.setPreferredSize(new Dimension(320, 580));
+        
         if (propio) Estilo.agregar(derecha, panelEstado(proyecto));
+        
         Estilo.espacio(derecha, 20);
         Estilo.agregar(derecha, financiamiento(proyecto.getMontoRequerido(), datos.total()));
         Estilo.espacio(derecha, 20);
+        Estilo.agregar(derecha, crearPanelHitos(datos, propio));
+        
+        return derecha;
+    }
+
+    /**
+     * Crea el panel de hitos para la columna derecha
+     * 
+     * @param datos Información consultada del proyecto.
+     * @param propio Indica si se muestran los controles del dueño
+     * @return Panel de hitos para el detalle.
+     */
+    private JPanel crearPanelHitos(Detalle datos, boolean propio) {
         JPanel hitos = caja("Hitos del Proyecto");
         if (datos.hitos().isEmpty()) Estilo.agregar(hitos, new JLabel("Este proyecto no tiene hitos."));
+        
         for (Hito hito : datos.hitos()) {
             JLabel estado = new JLabel(String.valueOf(hito.getEstado()));
             estado.setForeground(hito.getEstado() == EstadoHito.APROBADO ? Estilo.VERDE : Color.DARK_GRAY);
@@ -144,15 +200,61 @@ public class FrmDetalleProyecto extends JFrame {
             Estilo.agregar(hitos, estado);
             Estilo.espacio(hitos, 8);
         }
+        
         if (propio) {
             JButton revisar = Estilo.boton("Revisar hitos", Estilo.MORADO, Color.WHITE);
             revisar.addActionListener(e -> Estilo.abrir(this, new FrmRevisionHitos(usuario, proyectoId)));
             Estilo.agregar(hitos, revisar);
         }
-        Estilo.agregar(derecha, hitos);
-        contenido.add(derecha, BorderLayout.EAST);
-        contenido.revalidate();
-        contenido.repaint();
+        
+        return hitos;
+    }
+
+    /**
+     * Agrega las acciones permitidas para el usuario visitante del proyecto.
+     * 
+     * @param izquierda Panel izquierdo del detalle.
+     * @param datos Información consultada del proyecto.
+     */
+    private void agregarAccionesVisitante(JPanel izquierda, Detalle datos) {
+        Proyecto proyecto = datos.proyecto();
+        
+        JButton apoyar = Estilo.boton("Apoyar", Estilo.VERDE, Color.WHITE);
+        apoyar.addActionListener(e -> abrirAccion(
+                new FrmRealizarAportacion(usuario, proyecto, datos.total())));
+        Estilo.agregar(izquierda, apoyar);
+        
+        if (usuario.getEstadoVerificacion() == EstadoVerificacion.VERIFICADO) {
+            JButton postular = Estilo.boton("Postularme");
+            postular.addActionListener(e -> abrirAccion(
+                    new FrmEnviarPostulacion(usuario, proyecto)));
+            Estilo.agregar(izquierda, postular);
+        }
+    }
+
+    /**
+     * Agrega las acciones permitidas para el usuario dueño del proyecto.
+     * 
+     * @param izquierda Panel izquierdo del detalle.
+     * @param datos Información consultada del proyecto.
+     */
+    private void agregarPostulaciones(JPanel izquierda, Detalle datos) {
+        long visibles = datos.postulaciones().stream()
+                .filter(p -> p.getEstadoPostulacion() != EstadoPostulacion.RECHAZADA).count();
+        
+        Estilo.agregar(izquierda, new JLabel("Postulaciones y freelancers seleccionados (" + visibles + ")"));
+        Estilo.espacio(izquierda, 10);
+        
+        if (visibles == 0) {
+            Estilo.agregar(izquierda, new JLabel("Todavía no hay postulaciones."));
+            return;
+        }
+        
+        EstadoProyecto estado = datos.proyecto().getEstado();
+        for (Postulacion postulacion : datos.postulaciones()) {
+            Estilo.agregar(izquierda, tarjetaPostulacion(postulacion, estado));
+            Estilo.espacio(izquierda, 14);
+        }
     }
 
     /**

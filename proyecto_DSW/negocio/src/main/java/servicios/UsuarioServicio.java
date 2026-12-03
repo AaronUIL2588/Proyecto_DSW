@@ -24,23 +24,23 @@ import java.util.HexFormat;
 public class UsuarioServicio implements IUsuarioServicio {
 
     private final IUsuarioRepositorio usuarioRepositorio;
-    private final CedulaProfesionalServicio cedulaServicio;
+    private final ValidadorCedula validadorCedula;
 
     public UsuarioServicio() {
         this(new UsuarioRepositorio(), null);
     }
 
     public static UsuarioServicio conValidador(ValidadorCedula validador) {
-        return new UsuarioServicio(new UsuarioRepositorio(), new CedulaProfesionalServicio(validador));
+        return new UsuarioServicio(new UsuarioRepositorio(), validador);
     }
 
     public UsuarioServicio(IUsuarioRepositorio usuarioRepositorio) {
         this(usuarioRepositorio, null);
     }
 
-    public UsuarioServicio(IUsuarioRepositorio usuarioRepositorio, CedulaProfesionalServicio cedulaServicio) {
+    public UsuarioServicio(IUsuarioRepositorio usuarioRepositorio, ValidadorCedula validadorCedula) {
         this.usuarioRepositorio = usuarioRepositorio;
-        this.cedulaServicio = cedulaServicio;
+        this.validadorCedula = validadorCedula;
     }
 
     /**
@@ -118,14 +118,14 @@ public class UsuarioServicio implements IUsuarioServicio {
             );
         }
 
-        if (cedulaServicio == null) {
+        if (validadorCedula == null) {
             throw new IllegalStateException(
                 "No se ha configurado el servicio de validación de cédulas."
             );
         }
 
         try {
-            return cedulaServicio.validarCedula(numero);
+            return validadorCedula.validarCedula(numero);
         } catch (IllegalArgumentException ex) {
             throw ex;
         } catch (Exception ex) {

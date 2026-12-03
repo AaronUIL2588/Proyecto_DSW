@@ -48,26 +48,60 @@ public class FrmRegistro extends JFrame {
     private void iniciarComponentes() {
         JPanel formulario = Estilo.vertical(Estilo.FONDO);
         Estilo.margen(formulario, 38);
+        
         Estilo.agregar(formulario, Estilo.titulo("Registrarse"));
         Estilo.espacio(formulario, 18);
-        btnCliente = new JButton("<html>Publicar Un Proyecto<br>"
-                + "<small>Contrata freelancers o lanza<br>un proyecto.</small></html>");
-        btnFreelancer = new JButton("<html>Postularme<br>"
-                + "<small>Ofrece tus servicios y trabaja<br>en proyectos.</small></html>");
-        btnCliente.setFocusPainted(false);
-        btnFreelancer.setFocusPainted(false);
-        btnCliente.setBorder(Estilo.BORDE);
-        btnFreelancer.setBorder(Estilo.BORDE);
-        JPanel tipos = new JPanel(new GridLayout(1, 2, 10, 0));
-        tipos.add(btnCliente);
-        tipos.add(btnFreelancer);
-        tipos.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70));
-        tipos.setPreferredSize(new Dimension(450, 70));
-        Estilo.agregar(formulario, tipos);
-        btnCliente.addActionListener(e -> cambiarTipo(false));
-        btnFreelancer.addActionListener(e -> cambiarTipo(true));
-        Estilo.espacio(formulario, 18);
+        
+        agregarSelectorTipoCuenta(formulario);
+        agregarDatosCuenta(formulario);
 
+        panelFreelancer = crearPanelFreelancer();
+        Estilo.agregar(formulario, panelFreelancer);
+        
+        agregarAccionesRegistro(formulario);
+        add(Estilo.scroll(formulario));
+    }
+
+    private void agregarAccionesRegistro(JPanel formulario) {
+        Estilo.espacio(formulario, 22);
+        JButton registrar = Estilo.boton("Registrarse", Estilo.AZUL, Color.WHITE);
+        registrar.addActionListener(e -> registrarUsuario());
+        JButton cancelar = Estilo.boton("Cancelar", Estilo.GRIS, Color.WHITE);
+        cancelar.addActionListener(e -> Estilo.abrir(this, new FrmInicioSesion()));
+        Estilo.agregar(formulario, Estilo.fila(registrar, cancelar));
+        Estilo.espacio(formulario, 12);
+        JTextArea nota = Estilo.texto("*Al seleccionar un método de pago, se agregará\n"
+                + "el método de pago desde un sistema externo.", Estilo.FONDO);
+        nota.setForeground(new Color(120, 110, 110));
+        nota.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        Estilo.agregar(formulario, nota);
+    }
+
+    private JPanel crearPanelFreelancer() {
+        JPanel panel = Estilo.vertical(Estilo.FONDO);
+        Estilo.espacio(panel, 14);
+        cmbHabilidades = new JComboBox<>(Estilo.CATEGORIAS);
+        cmbHabilidades.setSelectedItem("Diseño Digital");
+        cmbHabilidades.setEnabled(false);
+        cmbHabilidades.setToolTipText("Pendiente: el modelo de Usuario todavía no incluye habilidades.");
+        Estilo.agregar(panel, Estilo.campo("Habilidades", cmbHabilidades));
+        Estilo.espacio(panel, 14);
+        Estilo.agregar(panel, new JLabel("Validación"));
+        JRadioButton si = new JRadioButton("Sí");
+        JRadioButton no = new JRadioButton("No", true);
+        ButtonGroup cedula = new ButtonGroup();
+        cedula.add(si);
+        cedula.add(no);
+        Estilo.agregar(panel, Estilo.fila(new JLabel("¿Tienes cédula?"), si, no));
+        txtCedula = new JTextField();
+        txtCedula.setEnabled(false);
+        si.addActionListener(e -> txtCedula.setEnabled(true));
+        no.addActionListener(e -> txtCedula.setEnabled(false));
+        Estilo.agregar(panel, Estilo.campo("Número de cédula profesional", txtCedula));
+        return panel;
+    }
+
+    private void agregarDatosCuenta(JPanel formulario) {
         txtNombre = new JTextField();
         txtUsuario = new JTextField();
         JPanel nombres = new JPanel(new GridLayout(1, 2, 14, 0));
@@ -95,42 +129,26 @@ public class FrmRegistro extends JFrame {
         Estilo.agregar(formulario, Estilo.campo("Contraseña", txtContrasena));
         Estilo.espacio(formulario, 10);
         Estilo.agregar(formulario, Estilo.campo("Confirma contraseña", txtConfirmar));
+    }
 
-        panelFreelancer = Estilo.vertical(Estilo.FONDO);
-        Estilo.espacio(panelFreelancer, 14);
-        cmbHabilidades = new JComboBox<>(Estilo.CATEGORIAS);
-        cmbHabilidades.setSelectedItem("Diseño Digital");
-        cmbHabilidades.setEnabled(false);
-        cmbHabilidades.setToolTipText("Pendiente: el modelo de Usuario todavía no incluye habilidades.");
-        Estilo.agregar(panelFreelancer, Estilo.campo("Habilidades", cmbHabilidades));
-        Estilo.espacio(panelFreelancer, 14);
-        Estilo.agregar(panelFreelancer, new JLabel("Validación"));
-        JRadioButton si = new JRadioButton("Sí");
-        JRadioButton no = new JRadioButton("No", true);
-        ButtonGroup cedula = new ButtonGroup();
-        cedula.add(si);
-        cedula.add(no);
-        Estilo.agregar(panelFreelancer, Estilo.fila(new JLabel("¿Tienes cédula?"), si, no));
-        txtCedula = new JTextField();
-        txtCedula.setEnabled(false);
-        si.addActionListener(e -> txtCedula.setEnabled(true));
-        no.addActionListener(e -> txtCedula.setEnabled(false));
-        Estilo.agregar(panelFreelancer, Estilo.campo("Número de cédula profesional", txtCedula));
-        Estilo.agregar(formulario, panelFreelancer);
-        Estilo.espacio(formulario, 22);
-
-        JButton registrar = Estilo.boton("Registrarse", Estilo.AZUL, Color.WHITE);
-        registrar.addActionListener(e -> registrarUsuario());
-        JButton cancelar = Estilo.boton("Cancelar", Estilo.GRIS, Color.WHITE);
-        cancelar.addActionListener(e -> Estilo.abrir(this, new FrmInicioSesion()));
-        Estilo.agregar(formulario, Estilo.fila(registrar, cancelar));
-        Estilo.espacio(formulario, 12);
-        JTextArea nota = Estilo.texto("*Al seleccionar un método de pago, se agregará\n"
-                + "el método de pago desde un sistema externo.", Estilo.FONDO);
-        nota.setForeground(new Color(120, 110, 110));
-        nota.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
-        Estilo.agregar(formulario, nota);
-        add(Estilo.scroll(formulario));
+    private void agregarSelectorTipoCuenta(JPanel formulario) {
+        btnCliente = new JButton("<html>Publicar Un Proyecto<br>"
+                + "<small>Contrata freelancers o lanza<br>un proyecto.</small></html>");
+        btnFreelancer = new JButton("<html>Postularme<br>"
+                + "<small>Ofrece tus servicios y trabaja<br>en proyectos.</small></html>");
+        btnCliente.setFocusPainted(false);
+        btnFreelancer.setFocusPainted(false);
+        btnCliente.setBorder(Estilo.BORDE);
+        btnFreelancer.setBorder(Estilo.BORDE);
+        JPanel tipos = new JPanel(new GridLayout(1, 2, 10, 0));
+        tipos.add(btnCliente);
+        tipos.add(btnFreelancer);
+        tipos.setMaximumSize(new Dimension(Integer.MAX_VALUE, 70));
+        tipos.setPreferredSize(new Dimension(450, 70));
+        Estilo.agregar(formulario, tipos);
+        btnCliente.addActionListener(e -> cambiarTipo(false));
+        btnFreelancer.addActionListener(e -> cambiarTipo(true));
+        Estilo.espacio(formulario, 18);
     }
 
     /**

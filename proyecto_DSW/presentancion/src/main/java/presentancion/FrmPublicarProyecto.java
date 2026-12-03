@@ -48,48 +48,38 @@ public class FrmPublicarProyecto extends JFrame {
     private void iniciarComponentes() {
         JPanel exterior = new JPanel(new BorderLayout(0, 16));
         Estilo.margen(exterior, 28);
-        JPanel encabezado = Estilo.vertical(Estilo.FONDO);
-        Estilo.agregar(encabezado, Estilo.titulo("Publicar Proyecto"));
-        Estilo.espacio(encabezado, 5);
-        Estilo.agregar(encabezado, new JLabel(
-                "Completa el formulario para que la comunidad pueda encontrar tu proyecto."));
-        exterior.add(encabezado, BorderLayout.NORTH);
+        exterior.add(crearEncabezado(), BorderLayout.NORTH);
 
         JPanel formulario = Estilo.vertical(Color.WHITE);
         Estilo.margen(formulario, 28);
-        txtTitulo = new JTextField();
-        agregarCampo(formulario, "Título del Proyecto", txtTitulo);
+        
+        agregarDatosProyecto(formulario);
+        
+        Estilo.agregar(formulario, crearPanelContacto());
         Estilo.espacio(formulario, 20);
-        Estilo.agregar(formulario, new JLabel("Descripción"));
-        Estilo.espacio(formulario, 6);
-        txtDescripcion = new JTextArea(5, 30);
-        txtDescripcion.setFont(new Font("Arial", Font.PLAIN, 13));
-        txtDescripcion.setLineWrap(true);
-        txtDescripcion.setWrapStyleWord(true);
-        JScrollPane descripcion = new JScrollPane(txtDescripcion);
-        descripcion.setPreferredSize(new Dimension(480, 120));
-        Estilo.agregar(formulario, descripcion);
-        Estilo.espacio(formulario, 20);
-
-        JPanel fila = new JPanel(new GridLayout(1, 2, 28, 0));
-        fila.setOpaque(false);
-        cmbCategoria = new JComboBox<>(Estilo.CATEGORIAS);
-        txtMonto = new JTextField();
-        txtMonto.setToolTipText("Ejemplo: 150000.50, sin separadores de miles. Máximo: 9999999999.99.");
-        JPanel categoria = Estilo.campo("Categoría", cmbCategoria);
-        JPanel monto = Estilo.campo("Monto requerido (MXN)", txtMonto);
-        Estilo.agregar(monto, new JLabel("Ej.: 150000.50 (sin separadores de miles)"));
-        categoria.setBackground(Color.WHITE);
-        monto.setBackground(Color.WHITE);
-        fila.add(categoria);
-        fila.add(monto);
-        fila.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
-        Estilo.agregar(formulario, fila);
+        
+        Estilo.agregar(formulario, panelHitos());
+        Estilo.espacio(formulario, 8);
+        Estilo.agregar(formulario, new JLabel("Para finalizar el proyecto se necesitan hitos aprobados."));
         Estilo.espacio(formulario, 12);
-        spnFreelancers = new JSpinner(new SpinnerNumberModel(1, 1, 100, 1));
-        agregarCampo(formulario, "Freelancers necesarios", spnFreelancers);
-        Estilo.espacio(formulario, 22);
 
+        agregarAccionesPublicacion(formulario);
+        
+        exterior.add(formulario, BorderLayout.CENTER);
+        add(Estilo.scroll(exterior));
+    }
+
+    private void agregarAccionesPublicacion(JPanel formulario) {
+        JButton cancelar = Estilo.boton("Cancelar", Color.WHITE, Color.GRAY);
+        cancelar.addActionListener(e -> Estilo.abrir(this, new FrmMisProyectos(usuario)));
+        JButton publicar = Estilo.boton("Publicar Proyecto", Estilo.MORADO, Color.WHITE);
+        publicar.addActionListener(e -> publicar());
+        JPanel botones = Estilo.fila(cancelar, publicar);
+        ((FlowLayout) botones.getLayout()).setAlignment(FlowLayout.RIGHT);
+        Estilo.agregar(formulario, botones);
+    }
+
+    private JPanel crearPanelContacto() {
         JPanel contacto = Estilo.vertical(Estilo.FONDO);
         Estilo.margen(contacto, 12);
         Estilo.agregar(contacto, new JLabel("Información de contacto"));
@@ -113,22 +103,51 @@ public class FrmPublicarProyecto extends JFrame {
         txtContacto.setPreferredSize(new Dimension(400, 30));
         Estilo.agregar(contacto, txtContacto);
         contacto.setMaximumSize(new Dimension(Integer.MAX_VALUE, 120));
-        Estilo.agregar(formulario, contacto);
-        Estilo.espacio(formulario, 20);
-        Estilo.agregar(formulario, panelHitos());
-        Estilo.espacio(formulario, 8);
-        Estilo.agregar(formulario, new JLabel("Para finalizar el proyecto se necesitan hitos aprobados."));
-        Estilo.espacio(formulario, 12);
+        return contacto;
+    }
 
-        JButton cancelar = Estilo.boton("Cancelar", Color.WHITE, Color.GRAY);
-        cancelar.addActionListener(e -> Estilo.abrir(this, new FrmMisProyectos(usuario)));
-        JButton publicar = Estilo.boton("Publicar Proyecto", Estilo.MORADO, Color.WHITE);
-        publicar.addActionListener(e -> publicar());
-        JPanel botones = Estilo.fila(cancelar, publicar);
-        ((FlowLayout) botones.getLayout()).setAlignment(FlowLayout.RIGHT);
-        Estilo.agregar(formulario, botones);
-        exterior.add(formulario);
-        add(Estilo.scroll(exterior));
+    private void agregarDatosProyecto(JPanel formulario) {
+        txtTitulo = new JTextField();
+        agregarCampo(formulario, "Título del Proyecto", txtTitulo);
+        Estilo.espacio(formulario, 20);
+        Estilo.agregar(formulario, new JLabel("Descripción"));
+        Estilo.espacio(formulario, 6);
+        txtDescripcion = new JTextArea(5, 30);
+        txtDescripcion.setFont(new Font("Arial", Font.PLAIN, 13));
+        txtDescripcion.setLineWrap(true);
+        txtDescripcion.setWrapStyleWord(true);
+        JScrollPane descripcion = new JScrollPane(txtDescripcion);
+        descripcion.setPreferredSize(new Dimension(480, 120));
+        Estilo.agregar(formulario, descripcion);
+        Estilo.espacio(formulario, 20);
+        
+        JPanel fila = new JPanel(new GridLayout(1, 2, 28, 0));
+        fila.setOpaque(false);
+        cmbCategoria = new JComboBox<>(Estilo.CATEGORIAS);
+        txtMonto = new JTextField();
+        txtMonto.setToolTipText("Ejemplo: 150000.50, sin separadores de miles. Máximo: 9999999999.99.");
+        JPanel categoria = Estilo.campo("Categoría", cmbCategoria);
+        JPanel monto = Estilo.campo("Monto requerido (MXN)", txtMonto);
+        Estilo.agregar(monto, new JLabel("Ej.: 150000.50 (sin separadores de miles)"));
+        categoria.setBackground(Color.WHITE);
+        monto.setBackground(Color.WHITE);
+        fila.add(categoria);
+        fila.add(monto);
+        fila.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+        Estilo.agregar(formulario, fila);
+        Estilo.espacio(formulario, 12);
+        spnFreelancers = new JSpinner(new SpinnerNumberModel(1, 1, 100, 1));
+        agregarCampo(formulario, "Freelancers necesarios", spnFreelancers);
+        Estilo.espacio(formulario, 22);
+    }
+
+    private JPanel crearEncabezado() {
+        JPanel encabezado = Estilo.vertical(Estilo.FONDO);
+        Estilo.agregar(encabezado, Estilo.titulo("Publicar Proyecto"));
+        Estilo.espacio(encabezado, 5);
+        Estilo.agregar(encabezado, new JLabel(
+                "Completa el formulario para que la comunidad pueda encontrar tu proyecto."));
+        return encabezado;
     }
 
     /**

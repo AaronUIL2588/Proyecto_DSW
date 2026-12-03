@@ -3,9 +3,6 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package pruebas;
-import interfaces.ValidadorCedula;
-import repositorios.UsuarioRepositorio;
-import servicios.CedulaProfesionalServicio;
 import Builders.HitoBuilder;
 import Builders.PostulacionBuilder;
 import Builders.ProyectoBuilder;
@@ -21,7 +18,6 @@ import java.util.List;
 import repositorios.RepositorioBase;
 import repositorios.UsuarioRepositorio;
 import servicios.AportacionServicio;
-import servicios.CedulaProfesionalServicio;
 import servicios.HitoServicio;
 import servicios.NegocioException;
 import servicios.PostulacionServicio;
@@ -40,7 +36,7 @@ public class PruebaServicios {
         ValidadorCedula cedulaDePrueba = numero -> numero.length() == 7 || numero.length() == 8;
         UsuarioServicio usuarios = new UsuarioServicio(
         new UsuarioRepositorio(),
-        new CedulaProfesionalServicio(cedulaDePrueba));
+        cedulaDePrueba);
         ProyectoServicio proyectos = new ProyectoServicio();
         IProcesadorPago pagoDePrueba = new IProcesadorPago() {
             @Override

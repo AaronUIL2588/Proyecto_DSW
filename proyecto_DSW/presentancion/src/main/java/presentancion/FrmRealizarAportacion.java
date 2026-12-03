@@ -129,34 +129,72 @@ public class FrmRealizarAportacion extends JFrame {
     private void iniciarComponentes(double recaudado) {
         JPanel exterior = new JPanel(new BorderLayout(0, 20));
         Estilo.margen(exterior, 26);
+        exterior.add(crearFichaProyecto(recaudado), BorderLayout.NORTH);
+        exterior.add(crearFormularioMonto(), BorderLayout.CENTER);
+        exterior.add(crearAccionesPago(), BorderLayout.SOUTH);
+        
+        add(Estilo.scroll(exterior));
+        mostrarMontosSugeridos();
+        actualizarDesglose();
+    }
 
-        // Sección superior.
-        JPanel superior = Estilo.vertical(Estilo.FONDO);
-        JButton volver = Estilo.boton("Volver");
-        volver.addActionListener(e -> volver());
-        Estilo.agregar(superior, volver);
-        Estilo.espacio(superior, 18);
-        JPanel ficha = Estilo.vertical(Color.WHITE);
-        ficha.setBorder(BorderFactory.createCompoundBorder(
-                Estilo.BORDE,
-                BorderFactory.createEmptyBorder(14, 14, 14, 14)));
-        Estilo.agregar(ficha, new JLabel("Apoyando a:"));
-        Estilo.espacio(ficha, 6);
-        lblProyecto.setText(proyecto.getTitulo());
-        Estilo.agregar(ficha, lblProyecto);
-        Estilo.espacio(ficha, 12);
-        lblRecaudado.setForeground(Estilo.VERDE);
-        if (disponible) {
-            lblRecaudado.setText(
-                    Estilo.moneda(recaudado) + " recaudados");
-        } else {
-            lblRecaudado.setText(
-                    "Este proyecto ya no está activo.");
+    private void mostrarMontosSugeridos() {
+        // Actualización automática del desglose.
+        txtMonto.getDocument().addDocumentListener(
+                new DocumentListener() {
+                    @Override
+                    public void insertUpdate(DocumentEvent e) {
+                        actualizarDesglose();
+                    }
+                    
+                    @Override
+                    public void removeUpdate(DocumentEvent e) {
+                        actualizarDesglose();
+                    }
+                    
+                    @Override
+                    public void changedUpdate(DocumentEvent e) {
+                        actualizarDesglose();
+                    }
+                });
+        
+        if (!disponible) {
+            txtMonto.setEditable(false);
+            for (Component boton : sugeridos.getComponents()) {
+                boton.setEnabled(false);
+            }
+            lblEstado.setText(
+                    "No es posible aportar a este proyecto.");
         }
-        Estilo.agregar(ficha, lblRecaudado);
-        Estilo.agregar(superior, ficha);
-        exterior.add(superior, BorderLayout.NORTH);
+    }
 
+    private JPanel crearAccionesPago() {
+        // Sección inferior y operaciones de pago.
+        JPanel inferior = Estilo.vertical(Estilo.FONDO);
+        Estilo.agregar(inferior, lblEstado);
+        Estilo.espacio(inferior, 10);
+        pagar.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 36));
+        verificar.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 36));
+        reabrir.setMaximumSize(
+                new Dimension(Integer.MAX_VALUE, 36));
+        Estilo.agregar(inferior, pagar);
+        Estilo.agregar(inferior, verificar);
+        Estilo.agregar(inferior, reabrir);
+        verificar.setVisible(false);
+        reabrir.setVisible(false);
+        pagar.addActionListener(e -> iniciarPago());
+        verificar.addActionListener(e -> verificarPago());
+        reabrir.addActionListener(e -> {
+            if (pagoEnCurso != null) {
+                abrirNavegador(pagoEnCurso.getUrlPago());
+            }
+        });
+        return inferior;
+    }
+
+    private JPanel crearFormularioMonto() {
         // Formulario de aportación.
         JPanel formulario = Estilo.vertical(Color.WHITE);
         Estilo.margen(formulario, 20);
@@ -182,7 +220,6 @@ public class FrmRealizarAportacion extends JFrame {
         personalizado.setBackground(Color.WHITE);
         Estilo.agregar(formulario, personalizado);
         Estilo.espacio(formulario, 28);
-        
         // Desglose de la aportación.
         JPanel desglose = Estilo.redondeado(Estilo.FONDO);
         desglose.setLayout(new GridLayout(4, 2, 12, 18));
@@ -198,61 +235,36 @@ public class FrmRealizarAportacion extends JFrame {
         desglose.setMaximumSize(
                 new Dimension(Integer.MAX_VALUE, 200));
         Estilo.agregar(formulario, desglose);
-        exterior.add(formulario, BorderLayout.CENTER);
-        
-        // Sección inferior y operaciones de pago.
-        JPanel inferior = Estilo.vertical(Estilo.FONDO);
-        Estilo.agregar(inferior, lblEstado);
-        Estilo.espacio(inferior, 10);
-        pagar.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 36));
-        verificar.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 36));
-        reabrir.setMaximumSize(
-                new Dimension(Integer.MAX_VALUE, 36));
-        Estilo.agregar(inferior, pagar);
-        Estilo.agregar(inferior, verificar);
-        Estilo.agregar(inferior, reabrir);
-        verificar.setVisible(false);
-        reabrir.setVisible(false);
-        pagar.addActionListener(e -> iniciarPago());
-        verificar.addActionListener(e -> verificarPago());
-        reabrir.addActionListener(e -> {
-            if (pagoEnCurso != null) {
-                abrirNavegador(pagoEnCurso.getUrlPago());
-            }
-        });
-        exterior.add(inferior, BorderLayout.SOUTH);
-        add(Estilo.scroll(exterior));
+        return formulario;
+    }
 
-        // Actualización automática del desglose.
-        txtMonto.getDocument().addDocumentListener(
-                new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                actualizarDesglose();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                actualizarDesglose();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                actualizarDesglose();
-            }
-        });
-
-        if (!disponible) {
-            txtMonto.setEditable(false);
-            for (Component boton : sugeridos.getComponents()) {
-                boton.setEnabled(false);
-            }
-            lblEstado.setText(
-                    "No es posible aportar a este proyecto.");
+    private JPanel crearFichaProyecto(double recaudado) {
+        // Sección superior.
+        JPanel superior = Estilo.vertical(Estilo.FONDO);
+        JButton volver = Estilo.boton("Volver");
+        volver.addActionListener(e -> volver());
+        Estilo.agregar(superior, volver);
+        Estilo.espacio(superior, 18);
+        JPanel ficha = Estilo.vertical(Color.WHITE);
+        ficha.setBorder(BorderFactory.createCompoundBorder(
+                Estilo.BORDE,
+                BorderFactory.createEmptyBorder(14, 14, 14, 14)));
+        Estilo.agregar(ficha, new JLabel("Apoyando a:"));
+        Estilo.espacio(ficha, 6);
+        lblProyecto.setText(proyecto.getTitulo());
+        Estilo.agregar(ficha, lblProyecto);
+        Estilo.espacio(ficha, 12);
+        lblRecaudado.setForeground(Estilo.VERDE);
+        if (disponible) {
+            lblRecaudado.setText(
+                    Estilo.moneda(recaudado) + " recaudados");
+        } else {
+            lblRecaudado.setText(
+                    "Este proyecto ya no está activo.");
         }
-        actualizarDesglose();
+        Estilo.agregar(ficha, lblRecaudado);
+        Estilo.agregar(superior, ficha);
+        return superior;
     }
 
 
