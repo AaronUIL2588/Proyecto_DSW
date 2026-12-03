@@ -228,7 +228,7 @@ public class FrmRealizarAportacion extends JFrame {
         desglose.add(new JLabel());
         desglose.add(new JLabel("Aporte al Proyecto"));
         desglose.add(lblAporte);
-        desglose.add(new JLabel("Comisión (5%)"));
+        desglose.add(new JLabel("Comisión de la plataforma"));
         desglose.add(lblComision);
         desglose.add(new JLabel("Total a pagar"));
         desglose.add(lblTotal);

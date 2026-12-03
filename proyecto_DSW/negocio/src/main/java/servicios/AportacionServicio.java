@@ -28,12 +28,13 @@ public class AportacionServicio implements IAportacionServicio {
     /**
      * Comisión de la plataforma sobre cada aportación: 5 %.
      */
-    public static final double PORCENTAJE_COMISION = 0.05;
+    private static final double COMISION_POR_DEFECTO = 0.05;
 
     private final IAportacionRepositorio aportacionRepositorio;
     private final IProyectoRepositorio proyectoRepositorio;
     private final IUsuarioRepositorio usuarioRepositorio;
     private final IProcesadorPago procesadorPago;
+    private final double porcentajeComision; 
 
     /**
      * Constructor vacio que inicializa los repositorios necesarios para el
@@ -43,7 +44,7 @@ public class AportacionServicio implements IAportacionServicio {
      */
     public AportacionServicio(IProcesadorPago procesadorPago) {
         this(new AportacionRepositorio(), new ProyectoRepositorio(),
-                new UsuarioRepositorio(), procesadorPago);
+                new UsuarioRepositorio(), procesadorPago,COMISION_POR_DEFECTO);
 
     }
 
@@ -55,15 +56,18 @@ public class AportacionServicio implements IAportacionServicio {
      * @param proyectoRepositorio Interfaz de la clase ProyectoRepositorio
      * @param usuarioRepositorio Interfaz de la clase UsuarioRepositorio
      * @param procesadorPago
+     * @param porcentajeComision comisión de la plataforma, por ejemplo 0.05 = 5%
      */
     public AportacionServicio(IAportacionRepositorio aportacionRepositorio,
             IProyectoRepositorio proyectoRepositorio,
             IUsuarioRepositorio usuarioRepositorio,
-            IProcesadorPago procesadorPago) {
+            IProcesadorPago procesadorPago
+            , double porcentajeComision) {
         this.aportacionRepositorio = aportacionRepositorio;
         this.proyectoRepositorio = proyectoRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
         this.procesadorPago = procesadorPago;
+        this.porcentajeComision = porcentajeComision;
     }
 
     /**
@@ -76,7 +80,7 @@ public class AportacionServicio implements IAportacionServicio {
      */
     @Override
     public double calcularComision(double monto) {
-        return Math.round(monto * PORCENTAJE_COMISION * 100.0) / 100.0;
+        return Math.round(monto * porcentajeComision * 100.0) / 100.0;
     }
 
     /**

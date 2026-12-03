@@ -1,6 +1,7 @@
 package APIs.apimarket;
 
 import interfaces.ValidadorCedula;
+import java.io.IOException;
 
 /**
  * Clase que implementa la interfaz de Negocio para usarse con API Market
@@ -16,7 +17,7 @@ public class ApiMarketValidadorCedula implements ValidadorCedula {
     }
 
     @Override
-    public boolean validarCedula(String numero) throws Exception {
+    public boolean validarCedula(String numero){
 
         if (numero == null || !numero.matches("\\d+")) {
             throw new IllegalArgumentException(
@@ -34,9 +35,16 @@ public class ApiMarketValidadorCedula implements ValidadorCedula {
         String cedulaNormalizada = numero.length() < 7
                 ? "0".repeat(7 - numero.length()) + numero : numero;
 
-        RespuestaCedulaDTO respuesta
-                = api.consultarCedula(cedulaNormalizada);
-
+        RespuestaCedulaDTO respuesta;
+        try{
+            respuesta = api.consultarCedula(cedulaNormalizada);
+        }catch(IOException e){
+            throw new IllegalStateException("Error al consultar la cédula en API Market",e);
+        }catch(InterruptedException e){
+            Thread.currentThread().interrupt();
+           throw new IllegalStateException("Se interrumpió la conexión con API Market ",e); 
+        }
+        
         if (respuesta == null
                 || !Boolean.TRUE.equals(respuesta.getSuccess())) {
 

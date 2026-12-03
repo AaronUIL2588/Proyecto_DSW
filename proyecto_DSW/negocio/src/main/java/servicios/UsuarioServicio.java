@@ -126,9 +126,7 @@ public class UsuarioServicio implements IUsuarioServicio {
     @Override
     public boolean verificarCedula(String numero) {
         if (numero == null || !numero.matches("\\d+")) {
-            throw new IllegalArgumentException(
-                "El número de cédula debe contener solamente dígitos."
-            );
+            throw new NegocioException("El número de cédula debe contener solamente dígitos");
         }
 
         if (validadorCedula == null) {
@@ -139,11 +137,12 @@ public class UsuarioServicio implements IUsuarioServicio {
 
         try {
             return validadorCedula.validarCedula(numero);
-        } catch (IllegalArgumentException ex) {
-            throw ex;
+        } catch (IllegalArgumentException e) {
+            //Error de formato, por ejemplo más de 8 dígitos: el mensaje sirve al usuario
+           throw new NegocioException(e.getMessage());
         } catch (Exception ex) {
-            if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
-            throw new IllegalStateException("No se pudo consultar la cédula. Intenta de nuevo más tarde.", ex);
+            //Error técnico: la API no responde, no hay internet
+            throw new NegocioException("No se pudo consultar la cédula. Intenta de nuevo más tarde");
         }
     }
 
