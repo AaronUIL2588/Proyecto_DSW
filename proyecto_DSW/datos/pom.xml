@@ -47,6 +47,5 @@
     </dependencies>
     <properties>
         <maven.compiler.release>23</maven.compiler.release>
-        <exec.mainClass>equipo_dsw.entidades.Datos</exec.mainClass>
     </properties>
 </project>

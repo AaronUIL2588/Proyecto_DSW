@@ -10,7 +10,6 @@
     <packaging>jar</packaging>
     <properties>
         <maven.compiler.release>23</maven.compiler.release>
-        <exec.mainClass>equipo_dsw.infraestructura.Infraestructura</exec.mainClass>
     </properties>
     <dependencies>
         <dependency>
