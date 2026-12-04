@@ -21,7 +21,6 @@ public class PreferenciaDTO {
     @JsonProperty("init_point")
     private String initPoint;
 
-
     public String getId() {
         return id;
     }
@@ -37,7 +36,4 @@ public class PreferenciaDTO {
     public void setInitPoint(String initPoint) {
         this.initPoint = initPoint;
     }
-
-    
-
 }

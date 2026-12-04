@@ -34,7 +34,7 @@ public class AportacionServicio implements IAportacionServicio {
     private final IProyectoRepositorio proyectoRepositorio;
     private final IUsuarioRepositorio usuarioRepositorio;
     private final IProcesadorPago procesadorPago;
-    private final double porcentajeComision; 
+    private final double porcentajeComision;
 
     /**
      * Constructor vacio que inicializa los repositorios necesarios para el
@@ -44,7 +44,7 @@ public class AportacionServicio implements IAportacionServicio {
      */
     public AportacionServicio(IProcesadorPago procesadorPago) {
         this(new AportacionRepositorio(), new ProyectoRepositorio(),
-                new UsuarioRepositorio(), procesadorPago,COMISION_POR_DEFECTO);
+                new UsuarioRepositorio(), procesadorPago, COMISION_POR_DEFECTO);
 
     }
 
@@ -56,13 +56,14 @@ public class AportacionServicio implements IAportacionServicio {
      * @param proyectoRepositorio Interfaz de la clase ProyectoRepositorio
      * @param usuarioRepositorio Interfaz de la clase UsuarioRepositorio
      * @param procesadorPago
-     * @param porcentajeComision comisión de la plataforma, por ejemplo 0.05 = 5%
+     * @param porcentajeComision comisión de la plataforma, por ejemplo 0.05 =
+     * 5%
      */
     public AportacionServicio(IAportacionRepositorio aportacionRepositorio,
             IProyectoRepositorio proyectoRepositorio,
             IUsuarioRepositorio usuarioRepositorio,
-            IProcesadorPago procesadorPago
-            , double porcentajeComision) {
+            IProcesadorPago procesadorPago,
+             double porcentajeComision) {
         this.aportacionRepositorio = aportacionRepositorio;
         this.proyectoRepositorio = proyectoRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
@@ -71,12 +72,12 @@ public class AportacionServicio implements IAportacionServicio {
     }
 
     /**
-     * Método que calcula la comisión al hacer aportaciones. La comisión (5 %)
-     * de un monto, es redondeada a centavos. Sirve para mostrarse justo antes
-     * de confirmar.
+     * Calcula la comisión de la plataforma sobre un monto, redondeada a
+     * centavos. El porcentaje es el que recibió el constructor (5 % si no se
+     * indica otro). Sirve para mostrarse justo antes de confirmar.
      *
-     * @param monto valor numerico que representa el monto de la aportacion
-     * @return valor del monto con la comisión del porgrama aplicada
+     * @param monto monto de la aportación
+     * @return comisión de la plataforma sobre ese monto
      */
     @Override
     public double calcularComision(double monto) {
@@ -171,11 +172,13 @@ public class AportacionServicio implements IAportacionServicio {
                 .proyecto(proyecto)
                 .build();
     }
+
     /**
-     * Paso 1 del pago: valida la aportación y crea el cobro en el sistema de pagos.
-     * Regla de la comisión (acordada por el quipo): la comisión se cobra 
-     * aparte, el aportante paga monto + comisión. Ejemplo: aporta $100, paga 
+     * Paso 1 del pago: valida la aportación y crea el cobro en el sistema de
+     * pagos. Regla de la comisión (acordada por el quipo): la comisión se cobra
+     * aparte, el aportante paga monto + comisión. Ejemplo: aporta $100, paga
      * $105; el proyecto recibe ñps $100 completos y la plataforma los $5
+     *
      * @param idUusario usuario que aporta
      * @param idProyecto proyecto que recibe la aportación
      * @param monto lo que recibe el proyecto (sin comisión)
