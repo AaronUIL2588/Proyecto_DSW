@@ -96,11 +96,11 @@ public class UsuarioServicio implements IUsuarioServicio {
     @Override
     public Usuario obtenerPerfil(Long idUsuario) {
         Validaciones.exigirNoNulo(idUsuario, "El id del usuario");
-        Usuario usuario = usuarioRepositorio.buscarPorId(idUsuario);
-        if (usuario == null) {
-            throw new NegocioException("El usuario no existe");
-        }
-        return usuario;
+
+        return Validaciones.exigirExistente(
+            usuarioRepositorio.buscarPorId(idUsuario),
+            "El usuario"
+        );    
     }
 
     /**

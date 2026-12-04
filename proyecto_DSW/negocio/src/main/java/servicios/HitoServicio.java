@@ -46,13 +46,11 @@ public class HitoServicio implements IHitoServicio {
         if (hito.getProyecto() == null || hito.getProyecto().getId() == null) {
             throw new NegocioException("El hito debe pertenecer a un proyecto");
         }
-        Proyecto proyecto = proyectoRepositorio.buscarPorId(hito.getProyecto().getId());
-        if (proyecto == null) {
-            throw new NegocioException("El proyecto no existe");
-        }
-        if (proyecto.getEstado() != EstadoProyecto.ACTIVO) {
-            throw new NegocioException("Solo se pueden agregar hitos a proyectos activos");
-        }
+        Proyecto proyecto = Validaciones.exigirExistente(
+            proyectoRepositorio.buscarPorId(hito.getProyecto().getId()),
+            "El proyecto"
+        );
+        Validaciones.exigirProyectoActivo(proyecto);
         hito.setProyecto(proyecto);
         hito.setEstado(EstadoHito.PENDIENTE);
         if (hito.getNotas() == null) {
@@ -106,13 +104,11 @@ public class HitoServicio implements IHitoServicio {
 
     private Hito obtenerHitoDeProyectoActivo(Long idHito) {
         Validaciones.exigirNoNulo(idHito, "El id del hito");
-        Hito hito = hitoRepositorio.buscarPorId(idHito);
-        if (hito == null) {
-            throw new NegocioException("El hito no existe");
-        }
-        if (hito.getProyecto().getEstado() != EstadoProyecto.ACTIVO) {
-            throw new NegocioException("El proyecto ya no está activo");
-        }
+        Hito hito = Validaciones.exigirExistente(
+            hitoRepositorio.buscarPorId(idHito),
+            "El hito"
+        );
+        Validaciones.exigirProyectoActivo(hito.getProyecto());
         return hito;
     }
 }

@@ -153,17 +153,15 @@ public class AportacionServicio implements IAportacionServicio {
         if (monto <= 0) {
             throw new NegocioException("El monto debe ser mayor a cero");
         }
-        Usuario usuario = usuarioRepositorio.buscarPorId(idUsuario);
-        if (usuario == null) {
-            throw new NegocioException("El usuario no existe");
-        }
-        Proyecto proyecto = proyectoRepositorio.buscarPorId(idProyecto);
-        if (proyecto == null) {
-            throw new NegocioException("El proyecto no existe");
-        }
-        if (proyecto.getEstado() != EstadoProyecto.ACTIVO) {
-            throw new NegocioException("Solo se puede aportar a proyectos activos");
-        }
+        Usuario usuario = Validaciones.exigirExistente(
+            usuarioRepositorio.buscarPorId(idUsuario),
+            "El usuario"
+        );
+        Proyecto proyecto = Validaciones.exigirExistente(
+            proyectoRepositorio.buscarPorId(idProyecto),
+            "El proyecto"
+        );
+        Validaciones.exigirProyectoActivo(proyecto);
         Validaciones.exigirProyectoAjeno(proyecto, idUsuario, "No puedes aportar a tu propio proyecto");
         return new AportacionBuilder()
                 .monto(monto)

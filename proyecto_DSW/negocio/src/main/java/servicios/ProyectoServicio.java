@@ -76,11 +76,12 @@ public class ProyectoServicio implements IProyectoServicio {
 
     public Proyecto obtenerProyecto(Long idProyecto) {
         Validaciones.exigirNoNulo(idProyecto, "El id del proyecto");
-        Proyecto proyecto = proyectoRepositorio.buscarPorId(idProyecto);
-        if (proyecto == null) {
-            throw new NegocioException("El proyecto no existe");
-        }
-        return proyecto;
+        
+        return Validaciones.exigirExistente(
+            proyectoRepositorio.buscarPorId(idProyecto),
+            "El proyecto"
+    );
+
     }
 
     /**
@@ -117,9 +118,7 @@ public class ProyectoServicio implements IProyectoServicio {
      */
     public void cancelarProyecto(Long idProyecto) {
         Proyecto proyecto = obtenerProyecto(idProyecto);
-        if (proyecto.getEstado() != EstadoProyecto.ACTIVO) {
-            throw new NegocioException("Solo se puede cancelar un proyecto activo");
-        }
+        Validaciones.exigirProyectoActivo(proyecto);
         proyecto.setEstado(EstadoProyecto.CANCELADO);
         proyectoRepositorio.actualizar(proyecto);
     }
@@ -130,9 +129,8 @@ public class ProyectoServicio implements IProyectoServicio {
      */
     public boolean finalizarProyecto(Long idProyecto) {
         Proyecto proyecto = obtenerProyecto(idProyecto);
-        if (proyecto.getEstado() != EstadoProyecto.ACTIVO) {
-            throw new NegocioException("Solo se puede finalizar un proyecto activo");
-        }
+        Validaciones.exigirProyectoActivo(proyecto);
+        
         List<Hito> hitos = hitoRepositorio.listarPorProyecto(idProyecto);
         if (hitos.isEmpty()) {
             return false;

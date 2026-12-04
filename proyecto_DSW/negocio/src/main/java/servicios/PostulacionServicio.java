@@ -57,20 +57,18 @@ public class PostulacionServicio implements IPostulacionServicio {
         if (postulacion.getProyecto() == null || postulacion.getProyecto().getId() == null) {
             throw new NegocioException("La postulación debe tener un proyecto");
         }
-        Usuario usuario = usuarioRepositorio.buscarPorId(postulacion.getUsuario().getId());
-        if (usuario == null) {
-            throw new NegocioException("El usuario no existe");
-        }
+        Usuario usuario = Validaciones.exigirExistente(
+            usuarioRepositorio.buscarPorId(postulacion.getUsuario().getId()),
+            "El usuario"
+        );
         if (usuario.getEstadoVerificacion() != EstadoVerificacion.VERIFICADO) {
             throw new NegocioException("Solo los freelancers verificados pueden postularse");
         }
-        Proyecto proyecto = proyectoRepositorio.buscarPorId(postulacion.getProyecto().getId());
-        if (proyecto == null) {
-            throw new NegocioException("El proyecto no existe");
-        }
-        if (proyecto.getEstado() != EstadoProyecto.ACTIVO) {
-            throw new NegocioException("Solo se puede postular a proyectos activos");
-        }
+        Proyecto proyecto = Validaciones.exigirExistente(
+            proyectoRepositorio.buscarPorId(postulacion.getProyecto().getId()),
+            "El proyecto"
+        );
+        Validaciones.exigirProyectoActivo(proyecto); 
         Validaciones.exigirProyectoAjeno(proyecto, usuario.getId(), "No puedes postularte a tu propio proyecto");
         
         if (postulacionRepositorio.existePostulacion(usuario.getId(), proyecto.getId())) {
@@ -105,9 +103,8 @@ public class PostulacionServicio implements IPostulacionServicio {
             throw new NegocioException("Solo se puede seleccionar una postulación pendiente");
         }
         Proyecto proyecto = postulacion.getProyecto();
-        if (proyecto.getEstado() != EstadoProyecto.ACTIVO) {
-            throw new NegocioException("El proyecto ya no está activo");
-        }
+
+        Validaciones.exigirProyectoActivo(proyecto);
         List<Postulacion> todas = postulacionRepositorio.listarPorProyecto(proyecto.getId());
         long aceptadas = todas.stream()
                 .filter(p -> p.getEstadoPostulacion() == EstadoPostulacion.ACEPTADA)
@@ -150,11 +147,11 @@ postulacionRepositorio.actualizar(otra);
     }
 
     private Postulacion obtenerPostulacion(Long idPostulacion) {
-        Validaciones.exigirNoNulo(idPostulacion, "El id de la postulación");
-        Postulacion postulacion = postulacionRepositorio.buscarPorId(idPostulacion);
-        if (postulacion == null) {
-            throw new NegocioException("La postulación no existe");
-        }
-        return postulacion;
-    }
+    Validaciones.exigirNoNulo(idPostulacion, "El id de la postulación");
+
+    return Validaciones.exigirExistente(
+        postulacionRepositorio.buscarPorId(idPostulacion),
+        "La postulación"
+    );
+  }
 }
