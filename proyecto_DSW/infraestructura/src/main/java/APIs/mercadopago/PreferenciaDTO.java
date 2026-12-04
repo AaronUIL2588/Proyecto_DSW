@@ -21,8 +21,6 @@ public class PreferenciaDTO {
     @JsonProperty("init_point")
     private String initPoint;
 
-    @JsonProperty("sandbox_init_point")
-    private String sandoboxInitPoint;
 
     public String getId() {
         return id;
@@ -40,12 +38,6 @@ public class PreferenciaDTO {
         this.initPoint = initPoint;
     }
 
-    public String getSandoboxInitPoint() {
-        return sandoboxInitPoint;
-    }
-
-    public void setSandoboxInitPoint(String sandoboxInitPoint) {
-        this.sandoboxInitPoint = sandoboxInitPoint;
-    }
+    
 
 }

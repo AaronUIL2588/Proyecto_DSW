@@ -15,7 +15,6 @@ import entidades.Postulacion;
 import entidades.Proyecto;
 import entidades.Usuario;
 import enumeradores.EstadoHito;
-import enumeradores.EstadoPostulacion;
 import enumeradores.EstadoProyecto;
 import enumeradores.EstadoVerificacion;
 
