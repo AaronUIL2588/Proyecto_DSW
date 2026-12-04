@@ -1,35 +1,34 @@
 package repositorios;
 
-import interfaces.IUsuarioRepositorio;
+import static repositorios.UnidadDeTrabajo.sesionMongo;
+
 import entidades.Usuario;
+import interfaces.IUsuarioRepositorio;
 import java.util.List;
+import org.bson.Document;
+import static com.mongodb.client.model.Filters.eq;
 
-/**
- * Implementación con JPA de IUsuarioRepositorio.
- *
- * @author Felix_isq
- */
 public class UsuarioRepositorio extends RepositorioBase<Usuario> implements IUsuarioRepositorio {
-
     public UsuarioRepositorio() {
-        super(Usuario.class);
+        super(Usuario.class, "usuarios");
     }
 
     @Override
     public Usuario buscarPorCorreo(String correo) {
-        return consultar(em -> {
-            List<Usuario> resultado = em.createQuery(
-                    "SELECT u FROM Usuario u WHERE u.correo = :correo", Usuario.class)
-                    .setParameter("correo", correo)
-                    .getResultList();
-            return resultado.isEmpty() ? null : resultado.get(0);
-        });
+        return buscar(eq("correo", correo));
     }
 
     @Override
     public List<Usuario> listarUsuarios() {
-        return consultar(em -> em.createQuery("SELECT u FROM Usuario u", Usuario.class).getResultList());
+        return listar(new Document());
     }
 
-    
+    @Override
+    public void eliminar(Long id) {
+        for (String nombre : List.of("proyectos", "postulaciones", "aportaciones")) {
+            if (base().getCollection(nombre).find(sesionMongo(), eq("usuarioId", id)).first() != null)
+                throw new IllegalStateException("No se puede eliminar un usuario con " + nombre + ".");
+        }
+        super.eliminar(id);
+    }
 }

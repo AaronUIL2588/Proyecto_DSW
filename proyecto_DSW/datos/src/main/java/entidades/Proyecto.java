@@ -1,90 +1,70 @@
 package entidades;
 
-
-import convertidores.EstadoProyectoConvertidor;
 import enumeradores.EstadoProyecto;
-import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import javax.persistence.CascadeType;
-import javax.persistence.Column;
-import javax.persistence.Convert;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
-import javax.persistence.OneToMany;
-import javax.persistence.Table;
 
 /**
  * Clase de la entidad Proyecto
  *
  * @author aron
  */
-@Entity
-@Table(name = "proyecto")
-public class Proyecto implements Serializable {
+public class Proyecto implements Entidad {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.TABLE)
-    @Column(name = "id_proyecto")
     private Long id;
 
-    @Column(name = "titulo", nullable = false)
+    // Versión del documento para detectar una edición desactualizada en MongoDB.
+    private long version;
+
     private String titulo;
 
-    @Column(name = "descripcion", nullable = false)
     private String descripcion;
 
-    @Column(name = "categoria", nullable = false)
     private String categoria;
 
-    @Column(name = "cantidad_freelancer", nullable = false)
     private int cantidadFreelancer;
 
-    @Convert(converter = EstadoProyectoConvertidor.class)
-    @Column(name = "estado", nullable = false)
     private EstadoProyecto estado;
 
-    @Column(name = "fecha_creacion", nullable = false)
     private LocalDate fechaCreacion;
 
-    @Column(name = "contacto", nullable = false)
     private String contacto;
 
     /**
      * Dueño (cliente) que publicó el proyecto.
      */
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "id_usuario", nullable = false)
     private Usuario usuario;
 
-    @OneToMany(mappedBy = "proyecto")
     private List<Postulacion> listaPostulaciones = new ArrayList<>();
 
     /**
      * Los hitos solo existen dentro de un proyecto: se guardan y borran con él.
      */
-    @OneToMany(mappedBy = "proyecto", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Hito> listaHitos = new ArrayList<>();
 
-    @OneToMany(mappedBy = "proyecto")
     private List<Aportacion> listaAportaciones = new ArrayList<>();
 
-    @Column(name = "monto_requerido", precision = 12, scale = 2)
     private BigDecimal montoRequerido;
 
     public Proyecto() {
     }
 
+    public long getVersion() {
+        return version;
+    }
+
+    public void setVersion(long version) {
+        this.version = version;
+    }
+
+    @Override
     public Long getId() {
         return id;
     }
 
+    @Override
     public void setId(Long id) {
         this.id = id;
     }

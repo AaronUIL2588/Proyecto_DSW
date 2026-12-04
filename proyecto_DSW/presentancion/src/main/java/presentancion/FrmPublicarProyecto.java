@@ -1,5 +1,6 @@
 package presentancion;
 
+import interfaces.IProyectoServicio;
 import entidades.Usuario;
 import entidades.Hito;
 import servicios.ProyectoServicio;
@@ -19,6 +20,8 @@ import javax.swing.*;
  * @author aaron
  */
 public class FrmPublicarProyecto extends JFrame {
+    private final IProyectoServicio proyectoServicio = new ProyectoServicio();
+
     private final Usuario usuario;
     private JTextField txtTitulo;
     private JTextArea txtDescripcion;
@@ -170,14 +173,14 @@ public class FrmPublicarProyecto extends JFrame {
             proyecto.setContacto(tipoContacto + ": " + txtContacto.getText().trim());
             proyecto.setUsuario(usuario);
             proyecto.setListaHitos(obtenerHitos(proyecto));
-            Estilo.ejecutar(this, () -> new ProyectoServicio().crearProyecto(proyecto), guardado -> {
+            Estilo.ejecutar(this, () -> proyectoServicio.crearProyecto(proyecto), guardado -> {
                 JOptionPane.showMessageDialog(this, "Proyecto publicado correctamente.");
                 Estilo.abrir(this, new FrmMisProyectos(usuario));
             });
         } catch (java.text.ParseException e) {
             JOptionPane.showMessageDialog(this, "La cantidad de freelancers debe ser un número entero.");
         } catch (IllegalArgumentException | IllegalStateException e) {
-            Estilo.mostrarError(this, e);
+            Estilo.mostrarAviso(this, e.getMessage());
         }
     }
 

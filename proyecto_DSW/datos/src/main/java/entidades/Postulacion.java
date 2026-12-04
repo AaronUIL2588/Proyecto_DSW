@@ -1,56 +1,36 @@
 package entidades;
 
-import convertidores.EstadoPostulacionConvertidor;
 import enumeradores.EstadoPostulacion;
-import java.io.Serializable;
 import java.time.LocalDate;
-import javax.persistence.Column;
-import javax.persistence.Convert;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.JoinColumn;
-import javax.persistence.ManyToOne;
 
 /**
  * Clase de la entidad Postulacion
  *
  * @author aron
  */
-@Entity
-public class Postulacion implements Serializable {
+public class Postulacion implements Entidad {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.TABLE)
-    @Column(name = "id_postulacion")
     private Long id;
 
-    @Column(name = "mensaje", nullable = false)
     private String mensaje;
 
-    @Column(name = "fecha", nullable = false)
     private LocalDate fecha;
 
-    @Convert(converter = EstadoPostulacionConvertidor.class)
-    @Column(name = "estado", nullable = false)
     private EstadoPostulacion estadoPostulacion;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "id_usuario", nullable = false)
     private Usuario usuario;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "id_proyecto", nullable = false)
     private Proyecto proyecto;
 
     public Postulacion() {
     }
 
+    @Override
     public Long getId() {
         return id;
     }
 
+    @Override
     public void setId(Long id) {
         this.id = id;
     }

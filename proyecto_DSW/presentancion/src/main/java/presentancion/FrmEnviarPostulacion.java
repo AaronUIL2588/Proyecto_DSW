@@ -1,5 +1,7 @@
 package presentancion;
 
+import interfaces.IProyectoServicio;
+import interfaces.IPostulacionServicio;
 import entidades.Postulacion;
 import entidades.Proyecto;
 import entidades.Usuario;
@@ -10,6 +12,7 @@ import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.*;
+import static javax.swing.WindowConstants.DISPOSE_ON_CLOSE;
 
 /**
  * Permite al usuario enviar un mensaje de presentación para postularse a un proyecto.
@@ -19,8 +22,8 @@ import javax.swing.*;
  */
 public class FrmEnviarPostulacion extends JFrame {
     private final Usuario usuario;
-    private final ProyectoServicio proyectoServicio;
-    private final PostulacionServicio postulacionServicio;
+    private final IProyectoServicio proyectoServicio;
+    private final IPostulacionServicio postulacionServicio;
 
     private JComboBox<String> cmbProyectos;
     private JTextArea txtMensaje;

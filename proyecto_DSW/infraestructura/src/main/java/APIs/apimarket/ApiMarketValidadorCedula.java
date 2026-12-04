@@ -1,11 +1,11 @@
 package APIs.apimarket;
 
+import java.util.List;
 import interfaces.ValidadorCedula;
-import java.io.IOException;
 
 /**
  * Clase que implementa la interfaz de Negocio para usarse con API Market
- *
+ * 
  * @author aron
  */
 public class ApiMarketValidadorCedula implements ValidadorCedula {
@@ -17,56 +17,26 @@ public class ApiMarketValidadorCedula implements ValidadorCedula {
     }
 
     @Override
-    public boolean validarCedula(String numero){
+    public boolean validarCedula(String numero) throws Exception {
+        String cedula = normalizarNumero(numero);
+        List<CedulaRegistroDTO> registros = obtenerRegistros(api.consultarCedula(cedula));
+        return registros.stream().anyMatch(registro -> registro != null && cedula.equals(registro.getIdCedula()));
+    }
 
+    private String normalizarNumero(String numero) {
         if (numero == null || !numero.matches("\\d+")) {
-            throw new IllegalArgumentException(
-                    "El número de cédula debe contener solamente dígitos."
-            );
+            throw new IllegalArgumentException("El número de cédula debe contener solamente dígitos.");
         }
-        // Las cédulas de la SEP tienen 7 dígitos (antiguas) u 8 dígitos(nuevas)
-        if (numero.length() > 8) {
-            throw new IllegalArgumentException(
-                    "El número de cédula debe tener máximo ocho dígitos."
-            );
-        }
-        // Las de menos de 7 dígitos se completan con ceros a la izquierda,
-        // que es como las regresa la API
-        String cedulaNormalizada = numero.length() < 7
-                ? "0".repeat(7 - numero.length()) + numero : numero;
+        return "0".repeat(Math.max(0, 7 - numero.length())) + numero;
+    }
 
-        RespuestaCedulaDTO respuesta;
-        try{
-            respuesta = api.consultarCedula(cedulaNormalizada);
-        }catch(IOException e){
-            throw new IllegalStateException("Error al consultar la cédula en API Market",e);
-        }catch(InterruptedException e){
-            Thread.currentThread().interrupt();
-           throw new IllegalStateException("Se interrumpió la conexión con API Market ",e); 
+    private List<CedulaRegistroDTO> obtenerRegistros(RespuestaCedulaDTO respuesta) {
+        if (respuesta == null || !Boolean.TRUE.equals(respuesta.getSuccess())) {
+            throw new IllegalStateException("No fue posible validar la cédula profesional.");
         }
-        
-        if (respuesta == null
-                || !Boolean.TRUE.equals(respuesta.getSuccess())) {
-
-            throw new IllegalStateException(
-                    "No fue posible validar la cédula profesional."
-            );
-        }
-
         if (respuesta.getData() == null) {
-            throw new IllegalStateException(
-                    "La API devolvió una respuesta sin información de registros."
-            );
+            throw new IllegalStateException("La API devolvió una respuesta sin información de registros.");
         }
-
-        for (CedulaRegistroDTO registro : respuesta.getData()) {
-
-            if (registro != null
-                    && cedulaNormalizada.equals(registro.getIdCedula())) {
-                return true;
-            }
-        }
-
-        return false;
+        return respuesta.getData();
     }
 }

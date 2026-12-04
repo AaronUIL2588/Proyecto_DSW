@@ -1,89 +1,62 @@
 package entidades;
 
-import convertidores.EstadoVerificacionConvertidor;
 import enumeradores.EstadoVerificacion;
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
-import javax.persistence.Column;
-import javax.persistence.Convert;
-import javax.persistence.Entity;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.OneToMany;
-import javax.persistence.Table;
 
 /**
  * Clase de la entidad Usuario
  *
  * @author aron
  */
-@Entity
-@Table(name = "usuario")
-public class Usuario implements Serializable {
+public class Usuario implements Entidad {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.TABLE)
-    @Column(name = "id_usuario")
     private Long id;
 
-    @Column(name = "nombres", nullable = false)
     private String nombres;
 
-    @Column(name = "apellido_paterno", nullable = false)
     private String apellidoPaterno;
 
-    @Column(name = "apellido_materno", nullable = false)
     private String apellidoMaterno;
 
-    @Column(name = "nombre_usuario", nullable = false)
     private String nombreUsuario;
 
-    @Column(name = "correo", nullable = false)
     private String correo;
 
-    @Column(name = "contrasenia", nullable = false)
     private String contrasenia;
 
-    @Column(name = "telefono", nullable = false)
     private String telefono;
 
-    @Column(name = "numero_cedula")
     private String numeroCedulaProfesional;
 
-    @Convert(converter = EstadoVerificacionConvertidor.class)
-    @Column(name = "estado_verificacion")
     private EstadoVerificacion estadoVerificacion;
 
     /**
      * Postulaciones que este usuario ha enviado (como freelancer).
      */
-    @OneToMany(mappedBy = "usuario")
     private List<Postulacion> postulacion = new ArrayList<>();
 
     /**
      * Aportaciones que este usuario ha hecho a proyectos.
      */
-    @OneToMany(mappedBy = "usuario")
     private List<Aportacion> aportacion = new ArrayList<>();
 
     /**
      * Proyectos que este usuario ha publicado (como cliente / dueño).
      */
-    @OneToMany(mappedBy = "usuario")
     private List<Proyecto> proyecto = new ArrayList<>();
 
-    @Column(name = "descripcion", length = 1000)
     private String descripcion;
 
     public Usuario() {
     }
 
+    @Override
     public Long getId() {
         return id;
     }
 
+    @Override
     public void setId(Long id) {
         this.id = id;
     }

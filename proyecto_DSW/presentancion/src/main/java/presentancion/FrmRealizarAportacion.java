@@ -12,6 +12,7 @@ import java.awt.event.WindowEvent;
 import java.math.BigDecimal;
 import java.net.URI;
 import javax.swing.*;
+import static javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import servicios.AportacionServicio;

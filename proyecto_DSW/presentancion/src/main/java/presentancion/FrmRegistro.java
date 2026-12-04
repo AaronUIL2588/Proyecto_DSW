@@ -1,5 +1,6 @@
 package presentancion;
 
+import interfaces.IUsuarioServicio;
 import APIs.apimarket.ApiMarketValidadorCedula;
 import servicios.UsuarioServicio;
 
@@ -192,11 +193,11 @@ public class FrmRegistro extends JFrame {
             boolean consultar = esFreelancer && txtCedula.isEnabled();
             if (consultar) {
                 String numero = txtCedula.getText().trim();
-                if (!numero.matches("[0-9]+")) throw new IllegalArgumentException("Escribe tu número de cédula.");
+                if (numero.isEmpty()) throw new IllegalArgumentException("Escribe tu número de cédula.");
                 usuario.setNumeroCedulaProfesional(numero);
             }
             Estilo.ejecutar(this, () -> {
-                UsuarioServicio servicio = consultar
+                IUsuarioServicio servicio = consultar
                         ? UsuarioServicio.conValidador(new ApiMarketValidadorCedula()) : new UsuarioServicio();
                 return servicio.registrarUsuario(usuario);
             }, registrado -> {
@@ -207,7 +208,7 @@ public class FrmRegistro extends JFrame {
                 Estilo.abrir(this, new FrmMisProyectos(registrado));
             });
         } catch (IllegalArgumentException e) {
-            Estilo.mostrarError(this, e);
+            Estilo.mostrarAviso(this, e.getMessage());
         } finally {
             java.util.Arrays.fill(clave, '\0');
             java.util.Arrays.fill(confirmacion, '\0');

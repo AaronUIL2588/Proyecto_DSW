@@ -1,5 +1,8 @@
 package presentancion;
 
+import interfaces.IProyectoServicio;
+import interfaces.IHitoServicio;
+import interfaces.IPostulacionServicio;
 import servicios.ProyectoServicio;
 import servicios.HitoServicio;
 import servicios.PostulacionServicio;
@@ -18,6 +21,10 @@ import javax.swing.*;
  * @author aaron
  */
 public class FrmDetalleProyecto extends JFrame {
+    private final IProyectoServicio proyectoServicio = new ProyectoServicio();
+    private final IHitoServicio hitoServicio = new HitoServicio();
+    private final IPostulacionServicio postulacionServicio = new PostulacionServicio();
+
     private final Long proyectoId;
     private final JPanel contenido = new JPanel(new BorderLayout(30, 0));
 
@@ -67,13 +74,12 @@ public class FrmDetalleProyecto extends JFrame {
      * @return Datos necesarios para dibujar el detalle.
      */
     private Detalle consultar() {
-        ProyectoServicio servicio = new ProyectoServicio();
-        Proyecto proyecto = servicio.obtenerProyecto(proyectoId);
+        Proyecto proyecto = proyectoServicio.obtenerProyecto(proyectoId);
         // La lista de postulantes solo se consulta para la vista del dueño.
         boolean propio = usuario.getId().equals(proyecto.getUsuario().getId());
         return new Detalle(proyecto,
-                propio ? new PostulacionServicio().listarPorProyecto(proyectoId) : List.of(),
-                new HitoServicio().listarPorProyecto(proyectoId), servicio.obtenerTotalRecaudado(proyectoId));
+                propio ? postulacionServicio.listarPorProyecto(proyectoId) : List.of(),
+                hitoServicio.listarPorProyecto(proyectoId), proyectoServicio.obtenerTotalRecaudado(proyectoId));
     }
 
     /**
@@ -226,8 +232,8 @@ public class FrmDetalleProyecto extends JFrame {
         
         if (usuario.getEstadoVerificacion() == EstadoVerificacion.VERIFICADO) {
             JButton postular = Estilo.boton("Postularme");
-            postular.addActionListener(e -> abrirAccion(
-                    new FrmEnviarPostulacion(usuario, proyecto)));
+            postular.addActionListener(e -> Estilo.abrir(this, new FrmPostulacionProyecto(
+                    usuario, proyecto.getId(), FrmPostulacionProyecto.Origen.DETALLE_CLIENTE)));
             Estilo.agregar(izquierda, postular);
         }
     }
@@ -281,7 +287,7 @@ public class FrmDetalleProyecto extends JFrame {
                         + Estilo.nombre(postulacion.getUsuario()) + "?", "Seleccionar freelancer",
                         JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
                 Estilo.ejecutar(this, () -> {
-                    new PostulacionServicio().seleccionarFreelancer(postulacion.getId());
+                    postulacionServicio.seleccionarFreelancer(postulacion.getId());
                     return consultar();
                 }, this::mostrar);
             });
@@ -311,9 +317,8 @@ public class FrmDetalleProyecto extends JFrame {
         boolean activo = proyecto.getEstado() == EstadoProyecto.ACTIVO;
         JButton cambiar = Estilo.boton(activo ? "Marcar como Finalizado" : "Reactivar Proyecto");
         cambiar.addActionListener(e -> Estilo.ejecutar(this, () -> {
-            ProyectoServicio servicio = new ProyectoServicio();
-            if (activo) return servicio.finalizarProyecto(proyectoId);
-            servicio.reactivarProyecto(proyectoId);
+            if (activo) return proyectoServicio.finalizarProyecto(proyectoId);
+            proyectoServicio.reactivarProyecto(proyectoId);
             return true;
         }, cambiado -> {
             if (!cambiado) JOptionPane.showMessageDialog(this,
@@ -329,7 +334,7 @@ public class FrmDetalleProyecto extends JFrame {
                         "¿Cancelar este proyecto?\nLa integración de reembolsos bancarios sigue pendiente.",
                         "Cancelar proyecto", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
                 Estilo.ejecutar(this, () -> {
-                    new ProyectoServicio().cancelarProyecto(proyectoId);
+                    proyectoServicio.cancelarProyecto(proyectoId);
                     return consultar();
                 }, this::mostrar);
             });

@@ -23,4 +23,11 @@ public interface IHitoServicio {
     void aprobarHito(Long idHito);
 
     void rechazarHito(Long idHito);
+
+    /** Entregas visibles para un freelancer seleccionado. */
+    List<Hito> listarDeTrabajo(Long idUsuario, Long idProyecto);
+
+    /** Guarda las notas y, si se solicita, envía la entrega a revisión. */
+    void guardarAvance(Long idUsuario, Long idProyecto, Long idHito, String notasOriginales,
+            String notas, boolean enviarARevision);
 }

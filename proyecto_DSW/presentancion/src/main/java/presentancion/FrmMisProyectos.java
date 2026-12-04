@@ -1,5 +1,6 @@
 package presentancion;
 
+import interfaces.IProyectoServicio;
 import entidades.Usuario;
 import servicios.ProyectoServicio;
 
@@ -15,6 +16,8 @@ import javax.swing.*;
  * @author aaron
  */
 public class FrmMisProyectos extends JFrame {
+    private final IProyectoServicio proyectoServicio = new ProyectoServicio();
+
     private final Usuario usuario;
     private JPanel tarjetas;
     private JLabel estado;
@@ -70,7 +73,7 @@ public class FrmMisProyectos extends JFrame {
      */
     void cargarProyectos() {
         estado.setText("Consultando proyectos...");
-        Estilo.ejecutar(this, () -> new ProyectoServicio().listarProyectosDeUsuario(usuario.getId()), this::mostrar);
+        Estilo.ejecutar(this, () -> proyectoServicio.listarProyectosDeUsuario(usuario.getId()), this::mostrar);
     }
 
     /**

@@ -1,20 +1,20 @@
 package servicios;
 
+import repositorios.AportacionRepositorio;
+import repositorios.ProyectoRepositorio;
+import repositorios.UsuarioRepositorio;
+import repositorios.UnidadDeTrabajo;
 import Builders.AportacionBuilder;
 import dtos.SolicitudPagoDTO;
 import entidades.Aportacion;
 import entidades.Proyecto;
 import entidades.Usuario;
-import enumeradores.EstadoProyecto;
 import java.util.List;
-import repositorios.AportacionRepositorio;
 import interfaces.IAportacionRepositorio;
 import interfaces.IAportacionServicio;
 import interfaces.IProcesadorPago;
 import interfaces.IProyectoRepositorio;
 import interfaces.IUsuarioRepositorio;
-import repositorios.ProyectoRepositorio;
-import repositorios.UsuarioRepositorio;
 
 /**
  * Clase de servicio para los objetos Aportacion, El cobro se hace con un
@@ -28,13 +28,12 @@ public class AportacionServicio implements IAportacionServicio {
     /**
      * Comisión de la plataforma sobre cada aportación: 5 %.
      */
-    private static final double COMISION_POR_DEFECTO = 0.05;
+    public static final double PORCENTAJE_COMISION = 0.05;
 
     private final IAportacionRepositorio aportacionRepositorio;
     private final IProyectoRepositorio proyectoRepositorio;
     private final IUsuarioRepositorio usuarioRepositorio;
     private final IProcesadorPago procesadorPago;
-    private final double porcentajeComision;
 
     /**
      * Constructor vacio que inicializa los repositorios necesarios para el
@@ -44,7 +43,7 @@ public class AportacionServicio implements IAportacionServicio {
      */
     public AportacionServicio(IProcesadorPago procesadorPago) {
         this(new AportacionRepositorio(), new ProyectoRepositorio(),
-                new UsuarioRepositorio(), procesadorPago, COMISION_POR_DEFECTO);
+                new UsuarioRepositorio(), procesadorPago);
 
     }
 
@@ -56,32 +55,28 @@ public class AportacionServicio implements IAportacionServicio {
      * @param proyectoRepositorio Interfaz de la clase ProyectoRepositorio
      * @param usuarioRepositorio Interfaz de la clase UsuarioRepositorio
      * @param procesadorPago
-     * @param porcentajeComision comisión de la plataforma, por ejemplo 0.05 =
-     * 5%
      */
     public AportacionServicio(IAportacionRepositorio aportacionRepositorio,
             IProyectoRepositorio proyectoRepositorio,
             IUsuarioRepositorio usuarioRepositorio,
-            IProcesadorPago procesadorPago,
-             double porcentajeComision) {
+            IProcesadorPago procesadorPago) {
         this.aportacionRepositorio = aportacionRepositorio;
         this.proyectoRepositorio = proyectoRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
         this.procesadorPago = procesadorPago;
-        this.porcentajeComision = porcentajeComision;
     }
 
     /**
-     * Calcula la comisión de la plataforma sobre un monto, redondeada a
-     * centavos. El porcentaje es el que recibió el constructor (5 % si no se
-     * indica otro). Sirve para mostrarse justo antes de confirmar.
+     * Método que calcula la comisión al hacer aportaciones. La comisión (5 %)
+     * de un monto, es redondeada a centavos. Sirve para mostrarse justo antes
+     * de confirmar.
      *
-     * @param monto monto de la aportación
-     * @return comisión de la plataforma sobre ese monto
+     * @param monto valor numerico que representa el monto de la aportacion
+     * @return valor del monto con la comisión del porgrama aplicada
      */
     @Override
     public double calcularComision(double monto) {
-        return Math.round(monto * porcentajeComision * 100.0) / 100.0;
+        return Math.round(monto * PORCENTAJE_COMISION * 100.0) / 100.0;
     }
 
     /**
@@ -101,7 +96,7 @@ public class AportacionServicio implements IAportacionServicio {
     @Override
     public Aportacion confirmarAportacion(Long idUsuario, Long idProyecto, double monto, String referencia) {
         Validaciones.exigirTexto(referencia, "La referencia del Pago");
-        Aportacion aportacion = prepararAportacion(idUsuario, idProyecto, monto);
+        validarDatos(idUsuario, idProyecto, monto);
 
         boolean aprobado;
         try {
@@ -112,8 +107,13 @@ public class AportacionServicio implements IAportacionServicio {
         if (!aprobado) {
             throw new NegocioException("El pago aún no ha sido aprobado");
         }
-        aportacionRepositorio.guardar(aportacion);
-        return aportacion;
+        try (UnidadDeTrabajo unidad = UnidadDeTrabajo.abrir()) {
+            Proyecto proyecto = proyectoRepositorio.buscarParaActualizar(idProyecto);
+            Aportacion aportacion = prepararAportacion(idUsuario, proyecto.getId(), monto);
+            aportacionRepositorio.guardar(aportacion);
+            unidad.confirmar();
+            return aportacion;
+        }
     }
 
     /**
@@ -128,7 +128,11 @@ public class AportacionServicio implements IAportacionServicio {
         // Se realiza la validacion del ID del proyecto
         Validaciones.exigirNoNulo(idProyecto, "El id del proyecto");
         // Se realiza la busqueda de las aportaciones directa en la base de datos
-        return aportacionRepositorio.listarPorProyecto(idProyecto);
+        try (UnidadDeTrabajo unidad = UnidadDeTrabajo.abrir()) {
+            List<Aportacion> resultado = aportacionRepositorio.listarPorProyecto(idProyecto);
+            unidad.confirmar();
+            return resultado;
+        }
     }
 
     /**
@@ -143,7 +147,19 @@ public class AportacionServicio implements IAportacionServicio {
         // Se realiza la validacion del ID del usuario
         Validaciones.exigirNoNulo(idUsuario, "El id del usuario");
         // Se realiza la busqueda de las aportaciones directa en la base de datos
-        return aportacionRepositorio.listarPorUsuario(idUsuario);
+        try (UnidadDeTrabajo unidad = UnidadDeTrabajo.abrir()) {
+            List<Aportacion> resultado = aportacionRepositorio.listarPorUsuario(idUsuario);
+            unidad.confirmar();
+            return resultado;
+        }
+    }
+
+    private void validarDatos(Long idUsuario, Long idProyecto, double monto) {
+        Validaciones.exigirNoNulo(idUsuario, "El id del usuario");
+        Validaciones.exigirNoNulo(idProyecto, "El id del proyecto");
+        if (monto <= 0) {
+            throw new NegocioException("El monto debe ser mayor a cero");
+        }
     }
 
     private Aportacion prepararAportacion(Long idUsuario, Long idProyecto, double monto) {
@@ -171,24 +187,17 @@ public class AportacionServicio implements IAportacionServicio {
                 .build();
     }
 
-    /**
-     * Paso 1 del pago: valida la aportación y crea el cobro en el sistema de
-     * pagos. Regla de la comisión (acordada por el quipo): la comisión se cobra
-     * aparte, el aportante paga monto + comisión. Ejemplo: aporta $100, paga
-     * $105; el proyecto recibe ñps $100 completos y la plataforma los $5
-     *
-     * @param idUusario usuario que aporta
-     * @param idProyecto proyecto que recibe la aportación
-     * @param monto lo que recibe el proyecto (sin comisión)
-     * @return referencia del pago y link para pagar
-     */
     @Override
-    public SolicitudPagoDTO iniciarPago(Long idUusario, Long idProyecto, double monto) {
-        Aportacion aportacion = prepararAportacion(idUusario, idProyecto, monto);
+    public SolicitudPagoDTO iniciarPago(Long idUsuario, Long idProyecto, double monto) {
+        validarDatos(idUsuario, idProyecto, monto);
+        Aportacion aportacion;
+        try (UnidadDeTrabajo unidad = UnidadDeTrabajo.abrir()) {
+            aportacion = prepararAportacion(idUsuario, proyectoRepositorio.buscarPorId(idProyecto).getId(), monto);
+            unidad.confirmar();
+        }
 
-        String referencia = "AP-" + idUusario + "-" + idProyecto + "-" + System.currentTimeMillis();
+        String referencia = "AP-" + idUsuario + "-" + idProyecto + "-" + System.currentTimeMillis();
         String descripcion = "Aportación al proyecto: " + aportacion.getProyecto().getTitulo();
-        // Se cobra el monto más la comisión (ver la regla en el javadoc)
         double total = aportacion.getMonto() + aportacion.getComisionPlataforma();
 
         try {

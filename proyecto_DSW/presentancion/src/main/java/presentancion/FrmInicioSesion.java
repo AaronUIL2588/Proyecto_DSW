@@ -1,5 +1,6 @@
 package presentancion;
 
+import interfaces.IUsuarioServicio;
 import servicios.UsuarioServicio;
 import servicios.NegocioException;
 import java.awt.*;
@@ -13,6 +14,8 @@ import javax.swing.*;
  * @author aaron
  */
 public class FrmInicioSesion extends JFrame {
+    private final IUsuarioServicio usuarioServicio = new UsuarioServicio();
+
 
     private JTextField txtCorreo;
     private JPasswordField txtContrasena;
@@ -106,7 +109,7 @@ public class FrmInicioSesion extends JFrame {
 
         Estilo.ejecutar(this, () -> {
             try {
-                return new UsuarioServicio().iniciarSesion(correo, contrasenia);
+                return usuarioServicio.iniciarSesion(correo, contrasenia);
             } catch (NegocioException credenciales) {
                 return null;
             }

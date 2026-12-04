@@ -3,6 +3,9 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package pruebas;
+import repositorios.UsuarioRepositorio;
+import interfaces.ValidadorCedula;
+import servicios.CedulaProfesionalServicio;
 import Builders.HitoBuilder;
 import Builders.PostulacionBuilder;
 import Builders.ProyectoBuilder;
@@ -16,8 +19,8 @@ import interfaces.IProcesadorPago;
 import interfaces.ValidadorCedula;
 import java.util.List;
 import repositorios.RepositorioBase;
-import repositorios.UsuarioRepositorio;
 import servicios.AportacionServicio;
+import servicios.CedulaProfesionalServicio;
 import servicios.HitoServicio;
 import servicios.NegocioException;
 import servicios.PostulacionServicio;
@@ -25,7 +28,7 @@ import servicios.ProyectoServicio;
 import servicios.UsuarioServicio;
 
 /**
- * Prueba manual de la capa de negocio. Necesita MySQL encendido. Ejecutar esta
+ * Prueba manual de la capa de negocio. Utiliza la base MongoDB configurada. Ejecutar esta
  * clase (Run File) y revisar la consola.
  *
  * @author Felix_isq
@@ -36,7 +39,7 @@ public class PruebaServicios {
         ValidadorCedula cedulaDePrueba = numero -> numero.length() == 7 || numero.length() == 8;
         UsuarioServicio usuarios = new UsuarioServicio(
         new UsuarioRepositorio(),
-        cedulaDePrueba);
+        new CedulaProfesionalServicio(cedulaDePrueba));
         ProyectoServicio proyectos = new ProyectoServicio();
         IProcesadorPago pagoDePrueba = new IProcesadorPago() {
             @Override

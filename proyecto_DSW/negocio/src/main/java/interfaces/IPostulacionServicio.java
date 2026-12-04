@@ -4,6 +4,7 @@
  */
 package interfaces;
 
+import entidades.Proyecto;
 import entidades.Postulacion;
 import java.util.List;
 
@@ -23,4 +24,9 @@ public interface IPostulacionServicio {
     void seleccionarFreelancer(Long idPostulacion);
 
     void cancelarSeleccion(Long idPostulacion);
+
+    /** Proyectos activos, ajenos, con cupo y sin postulación previa del usuario. */
+    List<Proyecto> listarDisponibles(Long idUsuario);
+
+    boolean tieneCupo(Long idProyecto);
 }

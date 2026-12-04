@@ -1,5 +1,6 @@
 package presentancion;
 
+import interfaces.IProyectoServicio;
 import entidades.Usuario;
 import servicios.ProyectoServicio;
 
@@ -17,6 +18,8 @@ import javax.swing.event.DocumentListener;
  * @author aaron
  */
 public class FrmExplorarProyectos extends JFrame {
+    private final IProyectoServicio proyectoServicio = new ProyectoServicio();
+
     private final Usuario usuario;
     private final JTextField txtBuscar = new JTextField();
     private final JComboBox<String> cmbCategoria = new JComboBox<>();
@@ -71,7 +74,7 @@ public class FrmExplorarProyectos extends JFrame {
         estado.setText("Consultando proyectos...");
         tarjetas.revalidate();
         tarjetas.repaint();
-        Estilo.ejecutar(this, () -> new ProyectoServicio().listarProyectosActivos().stream()
+        Estilo.ejecutar(this, () -> proyectoServicio.listarProyectosActivos().stream()
                         .filter(p -> !usuario.getId().equals(p.getUsuario().getId())).toList(),
                 lista -> { proyectos = lista; filtrar(); });
     }

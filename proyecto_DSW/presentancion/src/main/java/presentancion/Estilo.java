@@ -1,4 +1,6 @@
 package presentancion;
+import entidades.Proyecto;
+import enumeradores.EstadoVerificacion;
 import java.text.NumberFormat;
 import java.util.Locale;
 import entidades.Usuario;
@@ -21,6 +23,7 @@ import javax.swing.border.Border;
 final class Estilo {
 
     // Colores principales
+    static final Color NARANJA = new Color(255, 112, 20);
     static final Color FONDO = new Color(217, 217, 217);
     static final Color MORADO = new Color(76, 57, 235);
     static final Color AZUL = new Color(35, 98, 225);
@@ -422,9 +425,119 @@ final class Estilo {
      * @param error Causa de la operación fallida.
      */
     static void mostrarError(JFrame ventana, Throwable error) {
-        String mensaje = error instanceof NegocioException || error instanceof IllegalArgumentException
-                || error instanceof IllegalStateException ? error.getMessage()
+        String mensaje = error instanceof NegocioException ? error.getMessage()
                 : "No se pudo completar la operación. Revisa la conexión y la configuración de la base de datos.";
+        mostrarAviso(ventana, mensaje);
+    }
+
+    static void mostrarAviso(JFrame ventana, String mensaje) {
         JOptionPane.showMessageDialog(ventana, mensaje, "No se pudo completar", JOptionPane.ERROR_MESSAGE);
+    }
+
+    static void prepararFreelancer(JFrame ventana, Usuario usuario, String titulo, String seleccion, Color fondo) {
+        if (usuario == null || usuario.getId() == null || usuario.getEstadoVerificacion() != EstadoVerificacion.VERIFICADO) {
+            throw new NegocioException("Necesitas una cuenta verificada para acceder a la vista freelancer.");
+        }
+        ventana(ventana, titulo, 980, 760);
+        ventana.getContentPane().setBackground(fondo);
+        ventana.add(menuFreelancer(ventana, usuario, seleccion, fondo), BorderLayout.WEST);
+    }
+
+    static JPanel menuFreelancer(JFrame ventana, Usuario usuario, String seleccion, Color fondo) {
+        JPanel menu = new JPanel(new BorderLayout());
+        menu.setBackground(fondo);
+        menu.setPreferredSize(new Dimension(150, 0));
+        menu.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 0, 1, Color.DARK_GRAY),
+                BorderFactory.createEmptyBorder(16, 10, 18, 10)));
+        JPanel botones = vertical(fondo);
+        for (String nombre : new String[]{"Mis Trabajos", "Explorar", "Mi Perfil"}) {
+            JButton boton = boton(nombre, seleccion.equals(nombre) ? NARANJA
+                    : FONDO, Color.BLACK);
+            boton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+            boton.addActionListener(e -> abrirSeccionFreelancer(ventana, usuario, nombre));
+            agregar(botones, boton);
+            espacio(botones, 14);
+        }
+        menu.add(botones, BorderLayout.NORTH);
+        JTextArea identidad = texto("Freelancer:\n" + nombre(usuario), fondo);
+        identidad.setRows(2);
+        menu.add(identidad, BorderLayout.SOUTH);
+        return menu;
+    }
+
+    static JPanel encabezado(String titulo, Runnable regresar) {
+        JPanel panel = new JPanel(new BorderLayout(16, 0));
+        panel.setOpaque(false);
+        JLabel texto = new JLabel(titulo);
+        texto.setBorder(BorderFactory.createCompoundBorder(BORDE,
+                BorderFactory.createEmptyBorder(10, 12, 10, 12)));
+        panel.add(texto);
+        JButton volver = boton("Volver", Color.WHITE, Color.BLACK);
+        volver.addActionListener(e -> regresar.run());
+        panel.add(volver, BorderLayout.EAST);
+        return panel;
+    }
+
+    static JLabel categoria(String nombre) {
+        JLabel label = new JLabel(nombre, SwingConstants.CENTER);
+        label.setOpaque(true);
+        label.setBackground(NARANJA);
+        label.setForeground(Color.BLACK);
+        label.setBorder(BorderFactory.createEmptyBorder(7, 20, 7, 20));
+        return label;
+    }
+
+    static JPanel resumen(Proyecto proyecto) {
+        JPanel panel = redondeado(FONDO);
+        panel.setLayout(new BorderLayout(0, 12));
+        margen(panel, 24);
+        panel.add(fila(categoria(proyecto.getCategoria())), BorderLayout.NORTH);
+        JTextArea descripcion = texto(proyecto.getDescripcion(), FONDO);
+        descripcion.setRows(3);
+        panel.add(scroll(descripcion));
+        panel.add(new JLabel("por " + nombre(proyecto.getUsuario()) + " · " + proyecto.getEstado()), BorderLayout.SOUTH);
+        panel.setPreferredSize(new Dimension(640, 180));
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 180));
+        return panel;
+    }
+
+    static JPanel tarjetaTrabajo(Proyecto proyecto, String estado, String accion, Runnable abrir) {
+        JPanel tarjeta = new JPanel(new BorderLayout(0, 12));
+        tarjeta.setBackground(Color.WHITE);
+        tarjeta.setPreferredSize(new Dimension(310, 240));
+        tarjeta.setBorder(BorderFactory.createCompoundBorder(BORDE,
+                BorderFactory.createEmptyBorder(14, 14, 14, 14)));
+        JPanel datos = vertical(Color.WHITE);
+        agregar(datos, categoria(proyecto.getCategoria()));
+        espacio(datos, 10);
+        agregar(datos, new JLabel(proyecto.getTitulo()));
+        if (estado != null) agregar(datos, new JLabel(estado));
+        tarjeta.add(datos, BorderLayout.NORTH);
+        JTextArea descripcion = texto(proyecto.getDescripcion(), Color.WHITE);
+        descripcion.setRows(3);
+        tarjeta.add(scroll(descripcion));
+        JButton boton = boton(accion, VERDE, Color.WHITE);
+        boton.addActionListener(e -> abrir.run());
+        tarjeta.add(boton, BorderLayout.SOUTH);
+        return tarjeta;
+    }
+
+    static JLabel indicador(boolean aprobado) {
+        JLabel cuadro = new JLabel();
+        cuadro.setOpaque(true);
+        cuadro.setBackground(aprobado ? VERDE : GRIS);
+        cuadro.setPreferredSize(new Dimension(26, 26));
+        return cuadro;
+    }
+
+    private static void abrirSeccionFreelancer(JFrame ventana, Usuario usuario, String nombre) {
+        if (ventana instanceof FrmHitosProyecto hitos && !hitos.descartar()) return;
+        JFrame destino = switch (nombre) {
+            case "Mis Trabajos" -> ventana instanceof FrmTrabajosFreelancer ? null : new FrmTrabajosFreelancer(usuario);
+            case "Explorar" -> ventana instanceof FrmExplorarFreelancer ? null : new FrmExplorarFreelancer(usuario);
+            default -> ventana instanceof FrmPerfilFreelancer ? null : new FrmPerfilFreelancer(usuario);
+        };
+        if (destino != null) abrir(ventana, destino);
     }
 }

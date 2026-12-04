@@ -1,151 +1,152 @@
 package repositorios;
+
+import com.mongodb.client.MongoCollection;
+import com.mongodb.client.MongoDatabase;
+import com.mongodb.client.model.FindOneAndUpdateOptions;
+import com.mongodb.client.model.ReturnDocument;
+import conexion.ConexionMongo;
+import entidades.Entidad;
 import interfaces.IRepositorioBase;
-import java.util.function.Consumer;
-import java.util.function.Function;
-import javax.persistence.EntityManager;
-import javax.persistence.EntityManagerFactory;
-import javax.persistence.Persistence;
+import java.util.ArrayList;
+import java.util.List;
+import org.bson.Document;
+import org.bson.conversions.Bson;
+
+import static com.mongodb.client.model.Filters.eq;
+import static com.mongodb.client.model.Sorts.ascending;
+import static com.mongodb.client.model.Updates.inc;
+import static repositorios.UnidadDeTrabajo.sesionMongo;
 
 /**
- * Clase abstracta utilizada en los repositorios del programa. Crea una sola
- * vez la fábrica de JPA (unidad de persistencia "ConexionJPA", definida en
- * persistence.xml) y la usa para crear los EntityManager que necesitan los
- * métodos ejecutar() y consultar().
- *
- * Es genérica (T es la entidad con la que trabaja el repositorio) para tener
- * en un solo lugar las operaciones guardar() y buscarPorId(), que son iguales
- * en todos los repositorios.
- *
- * @param <T> Entidad con la que trabaja el repositorio (Usuario, Proyecto...)
- * @author Felix_isq
+ * Clase que realiza peraciones comunes sobre las entidades. Es utilizada para 
+ * mantener limpias las clases de repositorios de cada entidad y no duplicar
+ * el mismo código, enfocado a cada entidad.
+ * 
+ * @author aron
+ * @param <T> Valor definido como génerico, que representa a cualquier entidad
  */
-public abstract class RepositorioBase<T> implements IRepositorioBase<T>{
+public abstract class RepositorioBase<T extends Entidad> implements IRepositorioBase<T> {
+    private final Class<T> tipo;
+    private final String nombre;
 
-    // Fábrica de EntityManager, creada una sola vez para todos los repositorios
-    // (final: su valor no puede cambiar; static: es compartida por todas las
-    // clases que heredan de RepositorioBase)
-    private static final EntityManagerFactory FABRICA
-            = Persistence.createEntityManagerFactory("ConexionJPA");
-
-    // Clase de la entidad (por ejemplo Usuario.class); la necesita em.find()
-    private final Class<T> clase;
-
-    /**
-     * Constructor utilizado por los repositorios hijos para indicar con qué
-     * entidad trabajan.
-     *
-     * @param clase Clase de la entidad, por ejemplo Usuario.class
-     */
-    protected RepositorioBase(Class<T> clase) {
-        this.clase = clase;
+    protected RepositorioBase(Class<T> tipo, String nombre) {
+        this.tipo = tipo;
+        this.nombre = nombre;
     }
 
     /**
-     * Método para cerrar la fábrica, utilizado al cerrar el programa.
+     * Método para cerrar la conexión con la base de datos.
      */
     public static void cerrar() {
-        if (FABRICA.isOpen()) {
-            FABRICA.close();
-        }
+        ConexionMongo.cerrar();
     }
 
     /**
-     * Guarda una entidad en la base de datos. Es igual para todos los
-     * repositorios, por eso está aquí y no se repite en cada uno.
-     *
-     * @param entidad Objeto a guardar en la base de datos
+     * Método para devolver la base de datos como valor.
+     * 
+     * @return Objeto de la clase MongoDatabase que devuelve la base de datos como valor
+     */
+    protected MongoDatabase base() {
+        return ConexionMongo.obtenerBase();
+    }
+
+    /**
+     * Método para obtener la colección a consultar. Utiliza el nombre definido
+     * de la clase por medio del constructor.
+     * 
+     * @return Objeto de la clase MongoCollection que representa la colección consultada
+     */
+    protected MongoCollection<Document> coleccion() {
+        return base().getCollection(nombre);
+    }
+
+    /**
+     * Método para guardar los objetos de las entidades en la base de datos.
+     * 
+     * @param entidad Parametro de la entidad a guardar en la base de datos.
      */
     @Override
     public void guardar(T entidad) {
-        ejecutar(em -> em.persist(entidad));
+        if (entidad.getId() != null) throw new IllegalArgumentException("La entidad nueva ya tiene id.");
+        Document datos = new DocumentosMongo(base()).escribir(entidad);
+        long id = siguienteId(nombre);
+        datos.put("_id", id);
+        coleccion().insertOne(sesionMongo(), datos);
+        entidad.setId(id);
     }
 
     /**
-     * Busca una entidad por su id.
-     *
-     * @param id Identificador de la entidad
-     * @return La entidad encontrada, o null si no existe
+     * Método para buscar una entidad por medio de su ID.
+     * 
+     * @param id Valor númerico que representa el ID de la entidad a buscar.
+     * @return Valor de la entidad (génerico, de la clase padre Entidad) obtenido de la busqueda.
      */
     @Override
     public T buscarPorId(Long id) {
-        return consultar(em -> em.find(clase, id));
+        return buscar(eq("_id", id));
     }
 
     /**
-     * Actualiza una entidad que ya existe en la base de datos.
+     * Método que busca la entidad con los valores definidos como filtro.
      * 
-     * @param entidad Objeto con  los datos actualizados
+     * @param filtro Filtro definido para la búsqueda.
+     * @return Valor de resultado obtenido en base a la búsqueda.
      */
-    @Override
-    public void actualizar(T entidad){
-        ejecutar(em -> em.merge(entidad));
-    }
-    
-    /**
-     * Eliminar una entidad usando su id. Si no existe, no hece nada.
-     * 
-     * @param id Identificador de la entidad a eliminar
-     */
-    @Override
-    public void eliminar(Long id){
-        ejecutar(em -> {
-            T entidad = em.find(clase, id);
-            if (entidad != null) {
-                em.remove(entidad);
-            }
-        });
-    }
-    
-    /**
-     * Método utilizado para realizar operaciones que modifiquen la información
-     * de la base de datos. Utiliza la interfaz funcional Consumer, la cual
-     * recibe un objeto del tipo EntityManager para realizar operaciones sin
-     * necesidad de devolver algún resultado. Este método es usado en una
-     * expresión lambda.
-     *
-     * @param accion Acción que se realizará en la base de datos, usando EntityManager
-     */
-    protected void ejecutar(Consumer<EntityManager> accion) {
-        // Se crea el EntityManager usando la fábrica
-        EntityManager em = FABRICA.createEntityManager();
-        try {
-            // Se inicia la transacción
-            em.getTransaction().begin();
-            // accept() ejecuta la operación recibida en el parámetro
-            accion.accept(em);
-            // Se finaliza la transacción
-            em.getTransaction().commit();
-        } catch (RuntimeException e) {
-            // Si algo falla, rollback deshace los cambios de la transacción
-            if (em.getTransaction().isActive()) {
-                em.getTransaction().rollback();
-            }
-            throw e;
-        } finally {
-            // Siempre se cierra el EntityManager para liberar recursos
-            em.close();
-        }
+    protected T buscar(Bson filtro) {
+        Document datos = coleccion().find(sesionMongo(), filtro).first();
+        return new DocumentosMongo(base()).leerCompleto(tipo, datos);
     }
 
     /**
-     * Método utilizado para realizar consultas a la base de datos y devolver
-     * sus resultados. Similar a ejecutar(), pero utiliza la interfaz funcional
-     * Function, que recibe un EntityManager y devuelve un resultado. Este
-     * método se utiliza en una expresión lambda.
-     *
-     * @param <R> Tipo del resultado obtenido, dependiendo de la consulta realizada
-     * @param consulta Consulta que se realizará a la base de datos
-     * @return Resultado de la consulta realizada
+     * Método que busca varias entidades con los valores definidos como filtro.
+     * 
+     * @param filtro Filtro definido para la búsqueda.
+     * @return Lista de valores de resultado obtenidos en base a la búsqueda.
      */
-    protected <R> R consultar(Function<EntityManager, R> consulta) {
-        // Se crea el EntityManager usando la fábrica
-        EntityManager em = FABRICA.createEntityManager();
-        try {
-            // apply() ejecuta la consulta recibida y devuelve su resultado
-            return consulta.apply(em);
-        } finally {
-            // Siempre se cierra el EntityManager para liberar recursos
-            em.close();
+    protected List<T> listar(Bson filtro) {
+        List<T> resultado = new ArrayList<>();
+        DocumentosMongo lector = new DocumentosMongo(base());
+        for (Document datos : coleccion().find(sesionMongo(), filtro).sort(ascending("_id"))) {
+            resultado.add(lector.leerCompleto(tipo, datos));
         }
+        return resultado;
+    }
+
+    /**
+     * Método que actualiza los valores de una entidad en la base de datos.
+     * 
+     * @param entidad Valor como parámetro con el ID de la entidad a actualizar
+     */
+    @Override
+    public void actualizar(T entidad) {
+        Document campos = new DocumentosMongo(base()).escribir(entidad);
+        long encontrados = coleccion().updateOne(sesionMongo(), eq("_id", entidad.getId()),
+                new Document("$set", campos)).getMatchedCount();
+        if (encontrados == 0) throw new IllegalArgumentException("El registro ya no existe.");
+    }
+
+    /**
+     * Método para eliminar una entidad de la base de datos.
+     * 
+     * @param id Valor númerico que representa el ID de la entidad a eliminar.
+     */
+    @Override
+    public void eliminar(Long id) {
+        coleccion().deleteOne(sesionMongo(), eq("_id", id));
+    }
+
+    /**
+     * Método que sirve para realizar un autoincremento para cada entidad de 
+     * cada colección diferente.
+     * 
+     * @param nombre Nombre de la colección
+     * @return Valor númerico que representa el ID de la siguiente entidad.
+     */
+    static long siguienteId(String nombre) {
+        // Se reserva un número aunque después se cancele la operación, igual que un autoincremento.
+        Document contador = ConexionMongo.obtenerBase().getCollection("contadores").findOneAndUpdate(
+                eq("_id", nombre), inc("valor", 1L),
+                new FindOneAndUpdateOptions().upsert(true).returnDocument(ReturnDocument.AFTER));
+        return contador.get("valor", Number.class).longValue();
     }
 }

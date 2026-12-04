@@ -1,5 +1,6 @@
 package presentancion;
 
+import interfaces.IUsuarioServicio;
 import entidades.Usuario;
 import APIs.apimarket.ApiMarketValidadorCedula;
 import servicios.UsuarioServicio;
@@ -14,6 +15,8 @@ import javax.swing.*;
  * @author aaron
  */
 public class FrmSolicitudFreelancer extends JFrame {
+    private final IUsuarioServicio usuarioServicio = UsuarioServicio.conValidador(new ApiMarketValidadorCedula());
+
     private final Usuario usuario;
     private JTextField txtCedula;
 
@@ -66,7 +69,7 @@ public class FrmSolicitudFreelancer extends JFrame {
         });
         registrar.addActionListener(e -> {
             String numero = txtCedula.getText().trim();
-            Estilo.ejecutar(this, () -> UsuarioServicio.conValidador(new ApiMarketValidadorCedula())
+            Estilo.ejecutar(this, () -> usuarioServicio
                     .solicitarVerificacionFreelancer(usuario.getId(), numero), existe -> {
                 JOptionPane.showMessageDialog(this, existe ? "Cédula verificada. Ya puedes postularte a proyectos."
                         : "La cédula no se encontró. Puedes corregir el número y volver a intentarlo.");

@@ -17,5 +17,12 @@ public interface IProyectoRepositorio extends IRepositorioBase<Proyecto> {
 
     List<Proyecto> buscarPorCategoria(String categoria);
 
-    
+    /** Bloquea el proyecto mientras se comprueba o modifica su estado. */
+    Proyecto buscarParaActualizar(Long idProyecto);
+
+    /** Bloquea el proyecto antes de leer el cupo y sus postulaciones. */
+    Proyecto buscarParaSeleccion(Long idPostulacion);
+
+    /** Coordina la revisión del hito con la finalización del proyecto. */
+    Proyecto buscarParaRevision(Long idHito);
 }

@@ -1,5 +1,8 @@
 package presentancion;
 
+import interfaces.IProyectoServicio;
+import interfaces.IHitoServicio;
+import servicios.NegocioException;
 import entidades.Usuario;
 import entidades.Proyecto;
 import servicios.ProyectoServicio;
@@ -18,6 +21,9 @@ import javax.swing.*;
  * @author aaron
  */
 public class FrmRevisionHitos extends JFrame {
+    private final IProyectoServicio proyectoServicio = new ProyectoServicio();
+    private final IHitoServicio hitoServicio = new HitoServicio();
+
     private final Long proyectoId;
     private final JPanel lista = Estilo.vertical(Estilo.FONDO);
     private final JLabel titulo = Estilo.titulo("Revisar hitos");
@@ -62,11 +68,11 @@ public class FrmRevisionHitos extends JFrame {
     private void cargar() {
         lista.removeAll();
         Estilo.ejecutar(this, () -> {
-            Proyecto proyecto = new ProyectoServicio().obtenerProyecto(proyectoId);
+            Proyecto proyecto = proyectoServicio.obtenerProyecto(proyectoId);
             if (!usuario.getId().equals(proyecto.getUsuario().getId())) {
-                throw new IllegalArgumentException("Solo el dueño puede revisar los hitos del proyecto.");
+                throw new NegocioException("Solo el dueño puede revisar los hitos del proyecto.");
             }
-            return new Revision(proyecto, new HitoServicio().listarPorProyecto(proyectoId));
+            return new Revision(proyecto, hitoServicio.listarPorProyecto(proyectoId));
         }, datos -> {
             titulo.setText("Revisar hitos · " + datos.proyecto().getTitulo());
             lista.removeAll();
@@ -130,9 +136,8 @@ public class FrmRevisionHitos extends JFrame {
         if (JOptionPane.showConfirmDialog(this, "¿Deseas " + accion + " el hito " + hito.getNombre() + "?",
                 "Revisar entrega", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
         Estilo.ejecutar(this, () -> {
-            HitoServicio servicio = new HitoServicio();
-            if (aprobar) servicio.aprobarHito(hito.getId());
-            else servicio.rechazarHito(hito.getId());
+            if (aprobar) hitoServicio.aprobarHito(hito.getId());
+            else hitoServicio.rechazarHito(hito.getId());
             return true;
         }, resultado -> cargar());
     }
