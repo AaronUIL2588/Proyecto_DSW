@@ -6,5 +6,5 @@ package interfaces;
  * @author aron
  */
 public interface ValidadorCedula {
-    boolean validarCedula(String numero) throws Exception;
+    boolean validarCedula(String numero);
 }

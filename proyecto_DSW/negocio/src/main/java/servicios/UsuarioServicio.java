@@ -24,28 +24,28 @@ import java.util.HexFormat;
 public class UsuarioServicio implements IUsuarioServicio {
 
     private final IUsuarioRepositorio usuarioRepositorio;
-    private final CedulaProfesionalServicio cedulaServicio;
+    private final ValidadorCedula validadorCedula;
 
     public UsuarioServicio() {
         this(new UsuarioRepositorio(), null);
     }
 
     public static UsuarioServicio conValidador(ValidadorCedula validador) {
-        return new UsuarioServicio(new UsuarioRepositorio(), new CedulaProfesionalServicio(validador));
+        return new UsuarioServicio(new UsuarioRepositorio(), validador);
     }
 
     public UsuarioServicio(IUsuarioRepositorio usuarioRepositorio) {
         this(usuarioRepositorio, null);
     }
 
-    public UsuarioServicio(IUsuarioRepositorio usuarioRepositorio, CedulaProfesionalServicio cedulaServicio) {
+    public UsuarioServicio(IUsuarioRepositorio usuarioRepositorio, ValidadorCedula validadorCedula) {
         this.usuarioRepositorio = usuarioRepositorio;
-        this.cedulaServicio = cedulaServicio;
+        this.validadorCedula = validadorCedula;
     }
 
     /**
      * Registra un usuario nuevo. Valida los datos y que el correo no esté en
-     * uso. Por ahora la contraseña se guarda tal cual (pendiente cifrarla).
+     * uso. La contraseña se guarda cifrada con SHA-256, nunca en texto plano.
      */
     public Usuario registrarUsuario(Usuario usuario) {
         validarDatos(usuario);
@@ -68,14 +68,15 @@ public class UsuarioServicio implements IUsuarioServicio {
     }
 
     /**
-     * Regresa el usuario si el correo y la contraseña coinciden.
+     * Regresa el usuario si el correo y la contraseña coinciden. Como en la BD
+     * está el hash, se cifra la contraseña escrita y se comparan los hashes.
      */
     public Usuario iniciarSesion(String correo, String contrasenia) {
         Validaciones.exigirTexto(correo, "El correo");
         Validaciones.exigirTexto(contrasenia, "La contraseña");
         try (UnidadDeTrabajo unidad = UnidadDeTrabajo.abrir()) {
             Usuario usuario = usuarioRepositorio.buscarPorCorreo(correo);
-            if (usuario == null || !usuario.getContrasenia().equals(contrasenia)) {
+            if (usuario == null || !usuario.getContrasenia().equals(cifrar(contrasenia))) {
                 throw new NegocioException("Correo o contraseña incorrectos");
             }
             unidad.confirmar();
@@ -126,16 +127,17 @@ public class UsuarioServicio implements IUsuarioServicio {
         if (numero == null || !numero.matches("\\d+")) {
             throw new NegocioException("El número de cédula debe contener solamente dígitos");
         }
-        if (cedulaServicio == null) {
-            throw new NegocioException("No se ha configurado el servicio de validación de cédulas.");
+        if (validadorCedula == null) {
+            throw new IllegalStateException("No se ha configurado el servicio de validación de cédulas.");
         }
         try {
-            return cedulaServicio.validarCedula(numero);
-        } catch (Exception ex) {
-            if (ex instanceof InterruptedException) {
-                Thread.currentThread().interrupt();
-            }
-            throw new NegocioException("No se pudo consultar la cédula. Intenta de nuevo más tarde.", ex);
+            return validadorCedula.validarCedula(numero);
+        } catch (IllegalArgumentException e) {
+            // Error de formato, por ejemplo más de 8 dígitos: el mensaje sirve al usuario
+            throw new NegocioException(e.getMessage());
+        } catch (RuntimeException e) {
+            // Error técnico: la API no responde, no hay internet
+            throw new NegocioException("No se pudo consultar la cédula. Intenta de nuevo más tarde.", e);
         }
     }
 

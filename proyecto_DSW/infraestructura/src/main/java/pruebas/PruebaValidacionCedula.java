@@ -8,7 +8,6 @@ import Builders.UsuarioBuilder;
 import entidades.Usuario;
 import interfaces.ValidadorCedula;
 import repositorios.RepositorioBase;
-import servicios.CedulaProfesionalServicio;
 import servicios.UsuarioServicio;
 
 public class PruebaValidacionCedula {
@@ -19,9 +18,6 @@ public class PruebaValidacionCedula {
         ValidadorCedula validador =
                 new ApiMarketValidadorCedula();
 
-        CedulaProfesionalServicio cedulaServicio =
-                new CedulaProfesionalServicio(validador);
-
         // 2. Configurar UsuarioServicio.
         IUsuarioRepositorio usuarioRepositorio =
                 new UsuarioRepositorio();
@@ -29,7 +25,7 @@ public class PruebaValidacionCedula {
         UsuarioServicio usuarioServicio =
                 new UsuarioServicio(
                         usuarioRepositorio,
-                        cedulaServicio
+                        validador
                 );
 
         try {

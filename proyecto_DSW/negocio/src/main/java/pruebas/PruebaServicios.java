@@ -4,8 +4,6 @@
  */
 package pruebas;
 import repositorios.UsuarioRepositorio;
-import interfaces.ValidadorCedula;
-import servicios.CedulaProfesionalServicio;
 import Builders.HitoBuilder;
 import Builders.PostulacionBuilder;
 import Builders.ProyectoBuilder;
@@ -20,7 +18,6 @@ import interfaces.ValidadorCedula;
 import java.util.List;
 import repositorios.RepositorioBase;
 import servicios.AportacionServicio;
-import servicios.CedulaProfesionalServicio;
 import servicios.HitoServicio;
 import servicios.NegocioException;
 import servicios.PostulacionServicio;
@@ -37,9 +34,7 @@ public class PruebaServicios {
 
     public static void main(String[] args) {
         ValidadorCedula cedulaDePrueba = numero -> numero.length() == 7 || numero.length() == 8;
-        UsuarioServicio usuarios = new UsuarioServicio(
-        new UsuarioRepositorio(),
-        new CedulaProfesionalServicio(cedulaDePrueba));
+        UsuarioServicio usuarios = new UsuarioServicio(new UsuarioRepositorio(), cedulaDePrueba);
         ProyectoServicio proyectos = new ProyectoServicio();
         IProcesadorPago pagoDePrueba = new IProcesadorPago() {
             @Override

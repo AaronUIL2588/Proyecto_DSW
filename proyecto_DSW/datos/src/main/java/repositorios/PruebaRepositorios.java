@@ -15,13 +15,16 @@ import entidades.Postulacion;
 import entidades.Proyecto;
 import entidades.Usuario;
 import enumeradores.EstadoHito;
-import enumeradores.EstadoProyecto;
 import enumeradores.EstadoVerificacion;
 
 /**
  * Prueba manual de los repositorios (sin pantallas). Crea datos con los
- * builders, los guarda y los consulta. Requiere MySQL encendido; las tablas se
- * crean solas al ejecutar (persistence.xml).
+ * builders, los guarda y los consulta. Requiere MongoDB encendido como replica
+ * set; la base equipo_dsw y sus colecciones se crean solas al ejecutar.
+ *
+ * Además deja datos para probar el programa: Ana (dueña) y Beto (freelancer),
+ * los dos con contraseña "1234", y un proyecto ACTIVO de Ana con dos hitos y
+ * la postulación de Beto.
  *
  * @author Felix_isq
  */
@@ -35,7 +38,10 @@ public class PruebaRepositorios {
         AportacionRepositorio aportaciones = new AportacionRepositorio();
         
         String contrasenia1234 = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4";
-        try {
+
+        // Los repositorios trabajan dentro de una unidad de trabajo (una sola
+        // transacción): si algo falla, no se guarda nada a medias
+        try (UnidadDeTrabajo unidad = UnidadDeTrabajo.abrir()) {
             // 1. Guardar usuarios (en Usuario la cédula y la verificación son obligatorias por ahora)
             Usuario dueno = new UsuarioBuilder()
                     .nombres("Ana").apellidoPaterno("Perez").apellidoMaterno("Lopez")
@@ -83,17 +89,17 @@ public class PruebaRepositorios {
             aportaciones.guardar(aportacion);
             System.out.println("7. Total recaudado: " + aportaciones.obtenerTotalRecaudado(proyecto.getId()));
 
-            // 5. Actualizar estados
-            // Se busca el objeto, se le cambia el estado y se actualiza
+            // 5. Actualizar un hito: se busca, se le cambia el estado y se actualiza.
+            // El proyecto se deja ACTIVO para poder probar las pantallas con él.
             Hito hito = hitos.listarPorProyecto(proyecto.getId()).get(0);
             Long idHito = hito.getId();
             hito.setEstado(EstadoHito.COMPLETADO);
             hitos.actualizar(hito);
-            Proyecto proyectoGuardado = proyectos.buscarPorId(proyecto.getId());
-            proyectoGuardado.setEstado(EstadoProyecto.FINALIZADO);
-            proyectos.actualizar(proyectoGuardado);
             System.out.println("8. Hito: " + hitos.buscarPorId(idHito).getEstado()
                     + " | Proyecto: " + proyectos.buscarPorId(proyecto.getId()).getEstado());
+
+            unidad.confirmar();
+            System.out.println("Datos de prueba guardados.");
         } finally {
             RepositorioBase.cerrar();
         }
